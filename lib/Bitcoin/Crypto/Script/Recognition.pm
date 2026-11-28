@@ -13,11 +13,16 @@ has param 'type' => (
 	default => undef,
 );
 
-has param 'address' => (
+# one or more, depending on the script type
+has param 'public_key' => (
 	default => undef,
 );
 
 has param 'segwit_version' => (
+	default => undef,
+);
+
+has param 'required_sigs' => (
 	default => undef,
 );
 
@@ -46,67 +51,79 @@ sub _build_blueprints
 		[
 			'P2TR',
 			[KIND_NUMBER, 'segwit_version', 1],
-			[KIND_DATA, 'address', 32],
+			[KIND_DATA, 'public_key', 32],
+			sub {
+				$_[0]->{vars}{required_sigs} = 1;
+			}
 		],
 
 		[
 			'P2WPKH',
 			[KIND_NUMBER, 'segwit_version', 0],
-			[KIND_DATA, 'address', 20],
+			[KIND_DATA, 'public_key', 20],
+			sub {
+				$_[0]->{vars}{required_sigs} = 1;
+			}
 		],
 
 		[
 			'P2WSH',
 			[KIND_NUMBER, 'segwit_version', 0],
-			[KIND_DATA, 'address', 32],
+			[KIND_DATA, 'public_key', 32],
 		],
 
 		[
 			'P2PKH',
 			'OP_DUP',
 			'OP_HASH160',
-			[KIND_DATA, 'address', 20],
+			[KIND_DATA, 'public_key', 20],
 			'OP_EQUALVERIFY',
 			'OP_CHECKSIG',
+			sub {
+				$_[0]->{vars}{required_sigs} = 1;
+			}
 		],
 
 		[
 			'P2SH',
 			'OP_HASH160',
-			[KIND_DATA, 'address', 20],
+			[KIND_DATA, 'public_key', 20],
 			'OP_EQUAL',
 		],
 
 		[
 			'P2PK',
-			[KIND_DATA, 'address', 33, 65],
+			[KIND_DATA, 'public_key', 33, 65],
 			'OP_CHECKSIG',
+			sub {
+				$_[0]->{vars}{required_sigs} = 1;
+			}
 		],
 
 		[
 			'UNKNOWN_SEGWIT',
 			[KIND_NUMBER, 'segwit_version', 0 .. 16],
-			[KIND_DATA, 'address', 2 .. 40],
+			[KIND_DATA, 'public_key', 2 .. 40],
 		],
 
 		[
 			'NULLDATA',
 			'OP_RETURN',
-			[KIND_DATA, 'address', 1 .. 80],
+			[KIND_DATA, 'public_key', 1 .. 80],
 		],
 
 		[
 			'P2MS',
-			[KIND_NUMBER, 'sigs_number', 0 .. 20],
+			[KIND_NUMBER, 'required_sigs', 0 .. 20],
 			[
 				KIND_REPEATED,
-				[KIND_DATA, 'addresses', 33, 65],
+				[KIND_DATA, 'public_keys', 33, 65],
 			],
 			[KIND_NUMBER, 'pubkeys_number', 0 .. 20],
 			sub {
-				$_[0]->{vars}{addresses} //= [];
-				$_[0]->{vars}{pubkeys_number} == @{$_[0]->{vars}{addresses}}
-					&& $_[0]->{vars}{pubkeys_number} >= $_[0]->{vars}{sigs_number};
+				$_[0]->{vars}{public_keys} //= [];
+				$_[0]->{vars}{pubkeys_number} == @{$_[0]->{vars}{public_keys}}
+					&& $_[0]->{vars}{pubkeys_number} >= $_[0]->{vars}{required_sigs};
 			},
 			'OP_CHECKMULTISIG',
 		],
@@ -236,8 +253,9 @@ sub _check_blueprint
 
 	return $class->new(
 		type => $type,
-		address => $state{vars}{addresses} // $state{vars}{address},
+		public_key => $state{vars}{public_keys} // $state{vars}{public_key},
 		segwit_version => $state{vars}{segwit_version},
+		required_sigs => $state{vars}{required_sigs},
 	);
 }
 

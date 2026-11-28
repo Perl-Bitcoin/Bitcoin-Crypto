@@ -32,9 +32,10 @@ has field '_recognition' => (
 	lazy => 1,
 	clearer => -hidden,
 	handles => {
-		get_raw_address => 'address',
+		get_raw_address => 'public_key',
 		type => 'type',
 		segwit_version => 'segwit_version',
+		required_sigs => 'required_sigs',
 	},
 );
 
@@ -779,6 +780,15 @@ Returns true if the segregated witness version of the script is known
 
 Returns the segregated witness version of the script as integer, or undef if
 the script is not segwit. Does not take nested variants into account.
+
+=head3 required_sigs
+
+	$maybe_int = $object->required_sigs
+
+Returns the number of key signatures required for this script. This field is
+only present for some known script types, most notably multisignature types
+like C<P2MS>. For convenience, it also returns C<1> for C<P2TR>, C<P2WPKH>,
+C<P2PKH> and C<P2PK>.
 
 =head3 is_empty
 
