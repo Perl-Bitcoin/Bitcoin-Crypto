@@ -148,6 +148,7 @@ sub _build_blueprints
 		],
 	);
 
+	my $in_repeat_group;
 	my $opcode_class;
 	my $preprocess_parts;
 	$preprocess_parts = sub {
@@ -164,10 +165,13 @@ sub _build_blueprints
 						if $kind == KIND_NUMBER;
 
 					my %lookup = map { $_ => !!1 } @vars;
-					$part = [$kind, $name, \%lookup];
+					$part = [$kind, $name, \%lookup, !!$in_repeat_group];
 				}
 				elsif ($kind == KIND_REPEATED) {
+					my $old_repeat_group = $in_repeat_group;
+					$in_repeat_group = !!1;
 					$part = [$kind, [$preprocess_parts->(@vars)]];
+					$in_repeat_group = $old_repeat_group;
 				}
 				else {
 					die "invalid blueprint kind: $kind";
@@ -196,7 +200,7 @@ sub _build_blueprints
 			$opcode_class = 'Bitcoin::Crypto::Script::Opcode';
 		}
 
-		$variant = [$type, $preprocess_parts->(@parts)];
+		$variant = [$type, [$preprocess_parts->(@parts)]];
 	}
 
 	return \@blueprints;
@@ -204,7 +208,7 @@ sub _build_blueprints
 
 sub _check_blueprint_segment
 {
-	my ($class, $ops, $parts, $state, $in_repeat_group) = @_;
+	my ($ops, $parts, $state) = @_;
 
 	foreach my $part (@{$parts}) {
 		my ($kind, @args) = @{$part};
@@ -220,7 +224,7 @@ sub _check_blueprint_segment
 				return 0 unless $op_data->[0]->pushop;
 				return 0 unless standard_push($op_data->[0]->name, $op_data->[2]);
 
-				my ($name, $lookup) = @args;
+				my ($name, $lookup, $in_repeat_group) = @args;
 				my $value;
 
 				if ($kind == KIND_DATA) {
@@ -252,7 +256,7 @@ sub _check_blueprint_segment
 				# state if repeated part fails, as well as rewinding the
 				# position to the last one which was valid
 				my %state_cpy = %{$state};
-				last unless $class->_check_blueprint_segment($ops, $args[0], \%state_cpy, 1);
+				last unless _check_blueprint_segment($ops, $args[0], \%state_cpy);
 
 				# commit state copy back into state (since matching succeded)
 				%{$state} = %state_cpy;
@@ -266,38 +270,29 @@ sub _check_blueprint_segment
 	return 1;
 }
 
-sub _check_blueprint
-{
-	my ($class, $ops, $blueprint) = @_;
-
-	my ($type, @parts) = @{$blueprint};
-	my %state = (
-		pos => 0,
-		vars => {},
-	);
-
-	return undef unless $class->_check_blueprint_segment($ops, \@parts, \%state);
-	return undef unless $state{pos} == @{$ops};
-
-	return $class->new(
-		type => $type,
-		public_key => $state{vars}{public_keys} // $state{vars}{public_key},
-		segwit_version => $state{vars}{segwit_version},
-		required_sigs => $state{vars}{required_sigs},
-	);
-}
-
 sub check
 {
 	my ($class, $script) = @_;
 
 	my $compiler = $script->_compiler;
 	if (!$compiler->has_errors) {
-		my $operations = $compiler->operations;
+		my $ops = $compiler->operations;
 
-		foreach my $variant (@{$class->_blueprints}) {
-			my $recognized = $class->_check_blueprint($operations, $variant);
-			return $recognized if defined $recognized;
+		foreach my $blueprint (@{$class->_blueprints}) {
+			my %state = (
+				pos => 0,
+				vars => {},
+			);
+
+			next unless _check_blueprint_segment($ops, $blueprint->[1], \%state);
+			next unless $state{pos} == @{$ops};
+
+			return $class->new(
+				type => $blueprint->[0],
+				public_key => $state{vars}{public_keys} // $state{vars}{public_key},
+				segwit_version => $state{vars}{segwit_version},
+				required_sigs => $state{vars}{required_sigs},
+			);
 		}
 	}
 
