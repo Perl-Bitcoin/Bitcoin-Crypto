@@ -441,23 +441,16 @@ sub has_even_y
 
 sub get_taproot_ext
 {
-	my ($ext_flag, %args) = @_;
+	my ($ext_flag, $args) = @_;
 
 	if ($ext_flag == 0) {
 		return '';
 	}
 	elsif ($ext_flag == 1) {
-		state $type = Dict [
-			script_tree => BitcoinScriptTree,
-			leaf_id => ByteStr,
-			codesep_pos => Optional [Maybe [PositiveOrZeroInt]],
-		];
-
-		$type->assert_coerce(\%args);
 
 		# https://github.com/bitcoin/bips/blob/master/bip-0342.mediawiki#common-signature-message-extension
-		return $args{script_tree}->get_leaf($args{leaf_id})->hash
-			. pack('xV', $args{codesep_pos} // 0xffffffff);
+		return $args->{script_tree}->get_leaf($args->{leaf_id})->hash
+			. pack('xV', $args->{codesep_pos} // 0xffffffff);
 	}
 	else {
 		Bitcoin::Crypto::Exception->raise(

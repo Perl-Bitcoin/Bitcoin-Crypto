@@ -74,10 +74,11 @@ sub _OP_CHECKSIG
 				unless $tx->has_script_tree;
 
 			$ext = get_taproot_ext(
-				$ext_flag,
-				script_tree => $tx->script_tree,
-				leaf_id => $tx->leaf_id,
-				codesep_pos => $runner->codeseparator,
+				$ext_flag, {
+					script_tree => $tx->script_tree,
+					leaf_id => $tx->leaf_id,
+					codesep_pos => $runner->codeseparator,
+				}
 			);
 		}
 

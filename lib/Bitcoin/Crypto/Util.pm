@@ -173,6 +173,18 @@ signature_for has_even_y => (
 	positional => [ByteStr | InstanceOf ['Bitcoin::Crypto::Key::Public']],
 );
 
+signature_for get_taproot_ext => (
+	head => [PositiveOrZeroInt],
+	positional => [
+		Dict [] | Dict [
+			script_tree => BitcoinScriptTree,
+			leaf_id => ByteStr,
+			codesep_pos => Optional [Maybe [PositiveOrZeroInt]],
+		],
+		{slurpy => !!1}
+	],
+);
+
 1;
 
 __END__
