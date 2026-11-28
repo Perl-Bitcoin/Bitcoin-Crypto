@@ -7,6 +7,7 @@ use Mooish::Base -standard;
 
 use Bitcoin::Crypto::Helpers qw(standard_push);
 use Bitcoin::Crypto::Script::Opcode;
+use Bitcoin::Crypto::Tapscript::Opcode;
 use Bitcoin::Crypto::Script::Runner;
 
 has param 'type' => (
@@ -127,8 +128,27 @@ sub _build_blueprints
 			},
 			'OP_CHECKMULTISIG',
 		],
+
+		[
+			['TAPSCRIPT_MULTISIG', 'Bitcoin::Crypto::Tapscript::Opcode'],
+			[KIND_DATA, 'first_public_key', 32],
+			'OP_CHECKSIG',
+			[
+				KIND_REPEATED,
+				[KIND_DATA, 'public_keys', 32],
+				'OP_CHECKSIGADD',
+			],
+			[KIND_NUMBER, 'required_sigs', 0 .. 100],    # arbitrary max number of signatures
+			'OP_NUMEQUAL',
+			sub {
+				$_[0]->{vars}{public_keys} //= [];
+				unshift @{$_[0]->{vars}{public_keys}}, $_[0]->{vars}{first_public_key};
+				@{$_[0]->{vars}{public_keys}} >= $_[0]->{vars}{required_sigs};
+			},
+		],
 	);
 
+	my $opcode_class;
 	my $preprocess_parts;
 	$preprocess_parts = sub {
 		my @parts = @_;
@@ -157,7 +177,7 @@ sub _build_blueprints
 				$part = [KIND_CHECK, $part];
 			}
 			else {
-				my $opcode = Bitcoin::Crypto::Script::Opcode->get_opcode_by_name($part);
+				my $opcode = $opcode_class->get_opcode_by_name($part);
 				$part = [KIND_OPCODE, $opcode->code];
 			}
 		}
@@ -168,6 +188,14 @@ sub _build_blueprints
 	# pre-process blueprints for faster execution
 	foreach my $variant (@blueprints) {
 		my ($type, @parts) = @$variant;
+
+		if (ref $type eq 'ARRAY') {
+			($type, $opcode_class) = @{$type};
+		}
+		else {
+			$opcode_class = 'Bitcoin::Crypto::Script::Opcode';
+		}
+
 		$variant = [$type, $preprocess_parts->(@parts)];
 	}
 
