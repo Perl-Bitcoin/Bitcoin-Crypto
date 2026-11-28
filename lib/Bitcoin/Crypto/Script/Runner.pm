@@ -339,7 +339,7 @@ sub _step
 
 		Bitcoin::Crypto::Exception::TransactionScript->raise(
 			'no transaction is set for the script runner'
-		) if $op->needs_transaction && !$has_transaction;
+		) if !$has_transaction && $op->needs_transaction;
 
 		Bitcoin::Crypto::Exception::ScriptRuntime->trap_into(
 			sub {

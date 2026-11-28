@@ -52,10 +52,8 @@ sub assert_valid
 sub compile
 {
 	my ($class, $script) = @_;
-	my $opcode_class = $script->opcode_class;
 	my @ops;
 	my $non_push_opcodes = 0;
-	my @debug_ops;
 
 	my $self = $class->new(
 		operations => \@ops
@@ -69,26 +67,31 @@ sub compile
 		size => length $raw_script,
 	);
 
+	# set cache for opcode instances to avoid costly method call on every
+	# encountered opcode
+	state $opcode_cache = {};
+	my $opcode_class = $script->opcode_class;
+	my $this_cache = $opcode_cache->{$opcode_class} //= {};
+
 	while ($context{offset} < $context{size}) {
 		try {
 			my $this_byte = substr $context{serialized}, $context{offset}++, 1;
 
-			my $opcode = $opcode_class->get_opcode_by_code(ord $this_byte);
-			push @debug_ops, $opcode->name;
+			my $opcode = $this_cache->{$this_byte} //= $opcode_class->get_opcode_by_code(ord $this_byte);
 			my $compiled_op = Bitcoin::Crypto::Script::Compiler::Opcode->new($opcode, $this_byte);
 
 			push @ops, $compiled_op;
-			$non_push_opcodes++ if $opcode->non_push_opcode;
+			$non_push_opcodes += $opcode->non_push_opcode;
 
-			if ($opcode->has_on_compilation) {
-				$opcode->on_compilation->($self, $compiled_op, \%context);
+			if (my $on_compilation = $opcode->on_compilation) {
+				$on_compilation->($self, $compiled_op, \%context);
 			}
 
 			$context{position}++;
 		}
 		catch ($ex) {
 			if (blessed $ex && $ex->isa('Bitcoin::Crypto::Exception::ScriptCompilation')) {
-				$ex->set_script(\@debug_ops);
+				$ex->set_script([map { $_->opcode->name } @ops]);
 				$ex->set_error_position($context{position});
 				push @{$self->errors}, $ex;
 				$context{position}++;

@@ -1685,12 +1685,13 @@ sub non_push_opcode
 
 sub execute
 {
-	my ($self, @args) = @_;
+	my $self = shift;
 
+	my $runner = $self->runner;
 	die_no_trace $self->name . ' is not implemented'
-		unless $self->implemented;
+		unless $runner;
 
-	return $self->runner->(@args);
+	goto $runner;
 }
 
 sub _make_unknown

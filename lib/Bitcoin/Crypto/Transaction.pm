@@ -621,6 +621,11 @@ sub _verify_script_taproot
 sub verify_script
 {
 	my ($self, $input_index, $script_runner) = @_;
+
+	# optimization - no need to keep checking bytestrings on every level. All
+	# input has already been checked.
+	local $Bitcoin::Crypto::Types::CHECK_BYTESTRINGS = !!0;
+
 	$script_runner->transaction->_clear;
 	$script_runner->transaction->set_input_index($input_index);
 
