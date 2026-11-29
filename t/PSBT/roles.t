@@ -1,6 +1,6 @@
 use Test2::V0;
-use Bitcoin::Crypto qw(btc_transaction btc_prv btc_psbt btc_script_tree);
-use Bitcoin::Crypto::Constants qw(:transaction :sighash);
+use Bitcoin::Crypto qw(btc_transaction btc_prv btc_psbt btc_script btc_tapscript btc_script_tree);
+use Bitcoin::Crypto::Constants qw(:transaction :sighash :script);
 use Bitcoin::Crypto::Util qw(to_format);
 use Bitcoin::Crypto::Transaction::Output;
 
@@ -9,6 +9,8 @@ use Bitcoin::Crypto::Transaction::Output;
 ################################################################################
 
 my $priv = btc_prv->from_serialized("\x01" x 32);
+my $priv2 = btc_prv->from_serialized("\x02" x 32);
+my $priv3 = btc_prv->from_serialized("\x03" x 32);
 my $fake_txid = [hex => '1d350125e4839360ade708a32c64548b0ffde92421bc3348eaf07a55ad875651'];
 
 my @fields = (
@@ -67,6 +69,51 @@ subtest 'should sign and set final signatures when finalizing P2PKH input' => su
 	ok lives { $psbt->get_transaction->verify }, 'verification passed';
 };
 
+subtest 'should sign and set final signatures when finalizing P2SH(P2MS) input' => sub {
+	my $script = btc_script->from_standard(
+		P2MS => [
+			2,
+			$priv->get_public_key->to_serialized,
+			$priv2->get_public_key->to_serialized,
+		]
+	);
+
+	my $utxo_tx = btc_transaction->new;
+
+	# utxo input is mandatory, so make a fake one
+	$utxo_tx->add_input(
+		utxo => [$fake_txid, 0],
+	);
+
+	# utxo output will be used for signing
+	$utxo_tx->add_output(
+		value => 10_000,
+		locking_script => [address => $script->get_legacy_address],
+	);
+
+	my $psbt = build_psbt(
+		[[$utxo_tx->get_hash, 0]],
+		@fields,
+		{
+			type => 'PSBT_IN_NON_WITNESS_UTXO',
+			index => 0,
+			value => $utxo_tx,
+		},
+		{
+			type => 'PSBT_IN_REDEEM_SCRIPT',
+			index => 0,
+			value => $script,
+		},
+	);
+
+	is $psbt->sign($priv2), 1, 'an input was signed with second priv';
+	is $psbt->sign($priv), 1, 'an input was signed with first priv';
+	check_modifiable($psbt);
+	$psbt->finalize;
+
+	ok lives { $psbt->get_transaction->verify }, 'verification passed';
+};
+
 subtest 'should sign and set final signatures when finalizing P2SH(P2WPKH) input' => sub {
 	my $psbt = build_psbt(
 		[[$fake_txid, 0]],
@@ -114,6 +161,91 @@ subtest 'should sign and set final signatures when finalizing P2WPKH input' => s
 	ok lives { $psbt->get_transaction->verify }, 'verification passed';
 };
 
+subtest 'should sign and set final signatures when finalizing P2WSH(P2MS) input' => sub {
+	my $script = btc_script->from_standard(
+		P2MS => [
+			2,
+			$priv->get_public_key->to_serialized,
+			$priv2->get_public_key->to_serialized,
+		]
+	);
+
+	my $psbt = build_psbt(
+		[[$fake_txid, 0]],
+		@fields,
+		{
+			type => 'PSBT_IN_WITNESS_UTXO',
+			index => 0,
+			value => Bitcoin::Crypto::Transaction::Output->new(
+				value => 10_000,
+				locking_script => [address => $script->get_segwit_address],
+			),
+		},
+		{
+			type => 'PSBT_IN_WITNESS_SCRIPT',
+			index => 0,
+			value => $script,
+		},
+		{
+			type => 'PSBT_IN_SIGHASH_TYPE',
+			index => 0,
+			value => SIGHASH_NONE,
+		},
+	);
+
+	is $psbt->sign($priv2), 1, 'an input was signed with second priv';
+	is $psbt->sign($priv), 1, 'an input was signed with first priv';
+	check_modifiable($psbt, SIGHASH_NONE);
+	$psbt->finalize;
+
+	ok lives { $psbt->get_transaction->verify }, 'verification passed';
+};
+
+subtest 'should sign and set final signatures when finalizing P2SH(P2WSH(P2MS)) input' => sub {
+	my $script = btc_script->from_standard(
+		P2MS => [
+			2,
+			$priv->get_public_key->to_serialized,
+			$priv2->get_public_key->to_serialized,
+		]
+	);
+
+	my $psbt = build_psbt(
+		[[$fake_txid, 0]],
+		@fields,
+		{
+			type => 'PSBT_IN_WITNESS_UTXO',
+			index => 0,
+			value => Bitcoin::Crypto::Transaction::Output->new(
+				value => 10_000,
+				locking_script => [address => $script->get_compat_address],
+			),
+		},
+		{
+			type => 'PSBT_IN_WITNESS_SCRIPT',
+			index => 0,
+			value => $script,
+		},
+		{
+			type => 'PSBT_IN_REDEEM_SCRIPT',
+			index => 0,
+			value => $script->witness_program,
+		},
+		{
+			type => 'PSBT_IN_SIGHASH_TYPE',
+			index => 0,
+			value => SIGHASH_SINGLE,
+		},
+	);
+
+	is $psbt->sign($priv), 1, 'an input was signed with second priv';
+	is $psbt->sign($priv2), 1, 'an input was signed with first priv';
+	check_modifiable($psbt, SIGHASH_SINGLE);
+	$psbt->finalize;
+
+	ok lives { $psbt->get_transaction->verify }, 'verification passed';
+};
+
 subtest 'should sign and set final signatures when finalizing P2TR key input' => sub {
 	my $fake_merkle_root = [hex => "1d358125e4839360ade708a32c64548b0ffde92421bc3348eaf07a55ad775651"];
 	my $tree = btc_script_tree->new(tree => [{hash => $fake_merkle_root}]);
@@ -145,6 +277,54 @@ subtest 'should sign and set final signatures when finalizing P2TR key input' =>
 	);
 
 	is $psbt->sign($priv), 2, 'both inputs were signed';
+	check_modifiable($psbt);
+	$psbt->finalize;
+
+	ok lives { $psbt->get_transaction->verify }, 'verification passed';
+};
+
+subtest 'should sign and set final signatures when finalizing P2TR script input' => sub {
+	my $tree = btc_script_tree->new(
+		tree => [
+			{
+				id => 'test',
+				script => btc_tapscript->new
+					->push($priv->get_taproot_output_key->get_public_key->get_xonly_key)
+					->add('OP_CHECKSIG')
+					->push($priv2->get_taproot_output_key->get_public_key->get_xonly_key)
+					->add('OP_CHECKSIGADD')
+					->add('OP_2')
+					->add('OP_NUMEQUAL'),
+				leaf_version => TAPSCRIPT_LEAF_VERSION,
+			},
+			{
+				script => btc_tapscript->new->add('OP_1'),
+				leaf_version => TAPSCRIPT_LEAF_VERSION,
+			}
+		]
+	);
+
+	my $psbt = build_psbt(
+		[[$fake_txid, 0]],
+		@fields,
+		{
+			type => 'PSBT_IN_WITNESS_UTXO',
+			index => 0,
+			value => Bitcoin::Crypto::Transaction::Output->new(
+				value => 10000,
+				locking_script => [address => $priv3->get_public_key->get_taproot_address($tree)],
+			),
+		},
+		{
+			type => 'PSBT_IN_TAP_LEAF_SCRIPT',
+			index => 0,
+			key => $tree->get_control_block('test', $priv3->get_public_key),
+			value => $tree->get_leaf('test'),
+		},
+	);
+
+	is $psbt->sign($priv2->get_taproot_output_key), 1, 'input signed ok';
+	is $psbt->sign($priv->get_taproot_output_key), 1, 'input signed ok';
 	check_modifiable($psbt);
 	$psbt->finalize;
 
@@ -319,9 +499,9 @@ sub check_modifiable
 	);
 
 	$expected{raw_value} =
-		($expected{inputs_modifiable} & 0x01)
-		| ($expected{outputs_modifiable} & 0x02)
-		| ($expected{has_sighash_single} & 0x04)
+		($expected{inputs_modifiable} ? 0x01 : 0)
+		| ($expected{outputs_modifiable} ? 0x02 : 0)
+		| ($expected{has_sighash_single} ? 0x04 : 0)
 		;
 
 	my $modifiable = $psbt->get_all_fields('PSBT_GLOBAL_TX_MODIFIABLE');

@@ -5,10 +5,10 @@ use warnings;
 
 use Mooish::Base -standard, -role;
 use Types::Common -sigs;
-use List::Util qw(any);
+use List::Util qw(any first);
 
 use Bitcoin::Crypto qw(btc_script_tree);
-use Bitcoin::Crypto::Constants qw(:sighash);
+use Bitcoin::Crypto::Constants qw(:sighash :script);
 use Bitcoin::Crypto::Transaction::Flags;
 
 sub _input_has_witness_utxo
@@ -76,14 +76,23 @@ sub _add_partial_signature_legacy
 
 sub _add_partial_signature_taproot
 {
-	my ($self, $input_index, $key, $signature, $sighash) = @_;
+	my ($self, $input_index, $key, $signature, $sighash, $leaf_hash) = @_;
 
-	# TODO: add support for PSBT_IN_TAP_SCRIPT_SIG
-	$self->add_field(
-		type => 'PSBT_IN_TAP_KEY_SIG',
-		index => $input_index,
-		value => $signature,
-	);
+	if (defined $leaf_hash) {
+		$self->add_field(
+			type => 'PSBT_IN_TAP_SCRIPT_SIG',
+			index => $input_index,
+			key => [$key->get_public_key, $leaf_hash],
+			value => $signature,
+		);
+	}
+	else {
+		$self->add_field(
+			type => 'PSBT_IN_TAP_KEY_SIG',
+			index => $input_index,
+			value => $signature,
+		);
+	}
 
 	$self->_update_modifiable_flags($sighash);
 }
@@ -125,7 +134,25 @@ sub _do_sign_P2SH
 	elsif ($type eq 'P2MS') {
 		return 0 if $self->_input_has_witness_utxo($input_index);
 
-		# TODO P2MS signing
+		my $pubkeys = $script->get_raw_address;
+		my $this_pubkey = $key->get_public_key->to_serialized;
+
+		my $index = first { $_ eq $this_pubkey } @{$pubkeys};
+		return 0 unless defined $index;
+
+		my $signer = $tx->sign(
+			signing_index => $input_index,
+			script => $script,
+			flags => Bitcoin::Crypto::Transaction::Flags->new_full,
+		);
+		my $sighash = $self->get_all_fields('PSBT_IN_SIGHASH_TYPE', $input_index);
+
+		# use transaction signer's ability to give us the signature
+		my $signature = $signer->add_signature($key, sighash => $sighash ? $sighash->value : undef)
+			->signature->[-1];
+
+		$self->_add_partial_signature_legacy($input_index, $key, $signature, $sighash);
+		return 1;
 	}
 
 	return 0;
@@ -161,9 +188,38 @@ sub _do_sign_P2WSH
 {
 	my ($self, $key, $tx, $input, $input_index, $compat_script) = @_;
 
-	# TODO: If a witnessScript is provided, the scriptPubKey or the redeemScript must be for that witnessScript
+	# is there a matching witness redeem script?
+	my $redeem = $self->get_all_fields('PSBT_IN_WITNESS_SCRIPT', $input_index);
+	return 0 unless $redeem;
 
-	# TODO
+	my $script = $redeem->value;
+	my $compare_script = $compat_script // $input->utxo->output->locking_script;
+	return 0 unless $script->get_witness_hash eq $compare_script->get_raw_address;
+
+	my $type = $script->type;
+	if ($type eq 'P2MS') {
+		my $pubkeys = $script->get_raw_address;
+		my $this_pubkey = $key->get_public_key->to_serialized;
+
+		my $index = first { $_ eq $this_pubkey } @{$pubkeys};
+		return 0 unless defined $index;
+
+		my $signer = $tx->sign(
+			signing_index => $input_index,
+			script => $script,
+			flags => Bitcoin::Crypto::Transaction::Flags->new_full,
+			($compat_script ? (compat => !!1) : ()),
+		);
+		my $sighash = $self->get_all_fields('PSBT_IN_SIGHASH_TYPE', $input_index);
+
+		# use transaction signer's ability to give us the signature
+		my $signature = $signer->add_signature($key, sighash => $sighash ? $sighash->value : undef)
+			->signature->[-1];
+
+		$self->_add_partial_signature_legacy($input_index, $key, $signature, $sighash);
+		return 1;
+	}
+
 	return 0;
 }
 
@@ -182,13 +238,12 @@ sub _do_sign_P2TR_keypath
 		($tree ? (script_tree => $tree) : ()),
 	);
 	my $sighash = $self->get_all_fields('PSBT_IN_SIGHASH_TYPE', $input_index);
-	my $sighash_value = $sighash ? $sighash->value : undef;
 
 	# use transaction signer's ability to give us the signature
-	my $signature = $signer->add_signature($key, sighash => $sighash_value)
+	my $signature = $signer->add_signature($key, sighash => $sighash ? $sighash->value : undef)
 		->signature->[-1];
 
-	$self->_add_partial_signature_taproot($input_index, $key, $signature, $sighash_value);
+	$self->_add_partial_signature_taproot($input_index, $key, $signature, $sighash);
 
 	return 1;
 }
@@ -197,23 +252,52 @@ sub _do_sign_P2TR_scriptpath
 {
 	my ($self, $key, $tx, $input, $input_index) = @_;
 
-	my $script = $self->get_all_fields('PSBT_IN_TAP_LEAF_SCRIPT', $input_index);
-	return 0 unless $script;
+	my @leaves = $self->get_all_fields('PSBT_IN_TAP_LEAF_SCRIPT', $input_index);
+	return 0 unless @leaves;
 
-	# TODO: detect simple P2MS scripts with checksigadd
+	my $sighash = $self->get_all_fields('PSBT_IN_SIGHASH_TYPE', $input_index);
+	my $signed = 0;
+	foreach my $leaf (@leaves) {
+		my $leaf_obj = $leaf->value;
+		my $script = $leaf_obj->script;
+		next if $script->type ne 'TAPSCRIPT_MULTISIG';
+		next if $leaf_obj->leaf_version != TAPSCRIPT_LEAF_VERSION;
 
-	return 1;
+		my $pubkeys = $script->get_raw_address;
+		my $this_pubkey = $key->get_public_key->get_xonly_key;
+		my $index = first { $pubkeys->[$_] eq $this_pubkey } keys @{$pubkeys};
+		next unless defined $index;
+
+		my $control_block = $leaf->key;
+		my $tree = btc_script_tree->from_path($leaf_obj, $control_block->script_blocks);
+		my $signer = $tx->sign(
+			signing_index => $input_index,
+			script_tree => $tree,
+			leaf_id => $leaf_obj->id,
+			public_key => $control_block->public_key,
+		);
+
+		while ($index-- > 0) {
+			$signer->add_signature('');
+		}
+
+		my $signature = $signer->add_signature($key, sighash => $sighash ? $sighash->value : undef)
+			->signature->[-1];
+
+		$self->_add_partial_signature_taproot($input_index, $key, $signature, $sighash, $leaf_obj->hash);
+		$signed = 1;
+	}
+
+	# NOTE: we count inputs signed, so it's either 1 or 0
+	return $signed;
 }
 
 sub _do_sign_P2TR
 {
 	my ($self, $key, $tx, $input, $input_index) = @_;
 
-	my $res = $self->_do_sign_P2TR_scriptpath($key, $tx, $input, $input_index);
-	$res = $self->_do_sign_P2TR_keypath($key, $tx, $input, $input_index)
-		unless $res;
-
-	return $res;
+	return $self->_do_sign_P2TR_scriptpath($key, $tx, $input, $input_index)
+		|| $self->_do_sign_P2TR_keypath($key, $tx, $input, $input_index);
 }
 
 sub _do_sign

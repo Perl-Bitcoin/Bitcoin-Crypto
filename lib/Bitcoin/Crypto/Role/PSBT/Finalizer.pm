@@ -4,6 +4,7 @@ use v5.14;
 use warnings;
 
 use Mooish::Base -standard, -role;
+use List::Util qw(first);
 use Bitcoin::Crypto qw(btc_script);
 
 requires qw(
@@ -52,7 +53,22 @@ sub _should_finalize_P2SH
 		my @partials = $self->get_all_fields('PSBT_IN_PARTIAL_SIG', $input_index);
 		return () unless @partials;
 
-		# TODO
+		my $required_sigs = $script->required_sigs;
+		my $pubkeys = $script->get_raw_address;
+		my @sigs;
+
+		foreach my $pubkey (@{$pubkeys}) {
+			foreach my $sig (@partials) {
+				next unless $sig->key->to_serialized eq $pubkey;
+
+				push @sigs, $sig->value;
+				last;
+			}
+		}
+
+		return () unless @sigs == $required_sigs;
+
+		unshift @result, {type => 'signature', sigs => ['', @sigs]};
 	}
 
 	return () unless @result > 1;
@@ -87,16 +103,33 @@ sub _should_finalize_P2WSH
 	my $redeem = $self->get_all_fields('PSBT_IN_WITNESS_SCRIPT', $input_index);
 	return () unless $redeem;
 
+	# are there any partial signatures?
+	my @partials = $self->get_all_fields('PSBT_IN_PARTIAL_SIG', $input_index);
+	return () unless @partials;
+
 	my $script = $redeem->value;
+	if ($script->type eq 'P2MS') {
+		my $required_sigs = $script->required_sigs;
+		my $pubkeys = $script->get_raw_address;
+		my @sigs;
 
-	# we only support P2MS
-	return () unless $redeem->type eq 'P2MS';
+		foreach my $pubkey (@{$pubkeys}) {
+			foreach my $sig (@partials) {
+				next unless $sig->key->to_serialized eq $pubkey;
 
-	# TODO
+				push @sigs, $sig->value;
+				last;
+			}
+		}
 
-	return (
-		{type => 'witness', sigs => [$script]},
-	);
+		return () unless @sigs == $required_sigs;
+
+		return (
+			{type => 'witness', sigs => ['', @sigs, $script->to_serialized]},
+		);
+	}
+
+	return ();
 }
 
 sub _should_finalize_P2TR_keypath
@@ -115,7 +148,45 @@ sub _should_finalize_P2TR_scriptpath
 {
 	my ($self, $input, $input_index) = @_;
 
-	# TODO: custom script tree - check public keys and signatures for leaves
+	my @leaves = $self->get_all_fields('PSBT_IN_TAP_LEAF_SCRIPT', $input_index);
+	return () unless @leaves;
+
+	my @partial_sigs = $self->get_all_fields('PSBT_IN_TAP_SCRIPT_SIG', $input_index);
+	return () unless @partial_sigs;
+
+	# first leaf found to be fully signed is served
+	foreach my $leaf (@leaves) {
+		my $leaf_obj = $leaf->value;
+		my $script = $leaf_obj->script;
+		next if $script->type ne 'TAPSCRIPT_MULTISIG';
+
+		my $pubkeys = $script->get_raw_address;
+		my $required_sigs = $script->required_sigs;
+
+		my @sigs;
+		foreach my $pubkey (@{$pubkeys}) {
+			my $sig = first {
+				my $key = $_->key;
+				$key->[0]->get_xonly_key eq $pubkey && $key->[1] eq $leaf_obj->hash;
+			} @partial_sigs;
+
+			push @sigs, $sig ? $sig->value : undef;
+		}
+
+		foreach my $sig (@sigs) {
+			if (defined $sig && $required_sigs > 0) {
+				$required_sigs -= 1;
+			}
+			else {
+				$sig = '';
+			}
+		}
+
+		return (
+			{type => 'witness', sigs => [(reverse @sigs), $script->to_serialized, $leaf->key->to_serialized]},
+		);
+	}
+
 	return ();
 }
 

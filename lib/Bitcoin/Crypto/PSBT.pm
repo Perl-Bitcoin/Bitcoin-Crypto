@@ -804,8 +804,7 @@ a PSBT which was finalized previously or lacking fields required for signing.
 Automatic signing can currently sign P2PKH, P2SH(P2WKPH), P2WPKH and P2TR (key
 path) inputs. P2SH, P2SH(P2WSH) and P2WSH will only be signed if they contain a
 P2MS script inside them. P2TR (script path) will be signed if it contains a
-simple multisig script using C<OP_CHECKSIGADD>. Any other script will require
-manual signing.
+C<TAPSCRIPT_MULTISIG> script. Any other script will require manual signing.
 
 Signing PSBTv2 will automatically adjust C<PSBT_GLOBAL_TX_MODIFIABLE> flags
 accordingly.
