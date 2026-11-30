@@ -23,7 +23,7 @@ sub _should_finalize_P2PKH
 
 	my $pkh = $input->utxo->output->locking_script->get_raw_address;
 	foreach my $sig (@partials) {
-		return ({type => 'signature', sigs => [$sig->value, $sig->key->to_serialized]})
+		return ({type => 'signature', sigs => [$sig->value], more => [$sig->key->to_serialized]})
 			if $sig->key->get_hash eq $pkh;
 	}
 
@@ -39,7 +39,7 @@ sub _should_finalize_P2SH
 	return () unless $redeem;
 
 	my $script = $redeem->value;
-	my @result = ({type => 'signature', sigs => [$script->to_serialized]});
+	my @result = ({type => 'signature', more => [$script->to_serialized]});
 
 	my $type = $script->type;
 	if ($type eq 'P2WPKH' || $type eq 'P2WSH') {
@@ -68,7 +68,10 @@ sub _should_finalize_P2SH
 
 		return () unless @sigs == $required_sigs;
 
-		unshift @result, {type => 'signature', sigs => ['', @sigs]};
+		unshift @result, (
+			{type => 'signature', more => ['']},
+			{type => 'signature', sigs => [@sigs]},
+		);
 	}
 
 	return () unless @result > 1;
@@ -89,7 +92,7 @@ sub _should_finalize_P2WPKH
 		;
 
 	foreach my $sig (@partials) {
-		return ({type => 'witness', sigs => [$sig->value, $sig->key->to_serialized]})
+		return ({type => 'witness', sigs => [$sig->value], more => [$sig->key->to_serialized]})
 			if $sig->key->get_hash eq $to_compare;
 	}
 
@@ -125,7 +128,8 @@ sub _should_finalize_P2WSH
 		return () unless @sigs == $required_sigs;
 
 		return (
-			{type => 'witness', sigs => ['', @sigs, $script->to_serialized]},
+			{type => 'witness', more => ['']},
+			{type => 'witness', sigs => [@sigs], more => [$script->to_serialized]},
 		);
 	}
 
@@ -183,7 +187,11 @@ sub _should_finalize_P2TR_scriptpath
 		}
 
 		return (
-			{type => 'witness', sigs => [(reverse @sigs), $script->to_serialized, $leaf->key->to_serialized]},
+			{
+				type => 'witness',
+				sigs => [reverse @sigs],
+				more => [$script->to_serialized, $leaf->key->to_serialized]
+			},
 		);
 	}
 
@@ -225,6 +233,9 @@ sub _finalize
 {
 	my ($self, $input_index, $signature, $witness) = @_;
 
+	# according to BIP174 - don't set SCRIPTSIG or SCRIPTWITNESS at all if
+	# there are no signatures in each one of them
+
 	if (@$signature) {
 		my $script = btc_script->new;
 
@@ -246,6 +257,8 @@ sub _finalize
 			value => $witness,
 		);
 	}
+
+	# TODO remove fields other than unknowns and utxo
 }
 
 sub finalize
@@ -260,26 +273,39 @@ sub finalize
 		my @sig_parts = $self->_should_finalize($inputs->[$input_index], $input_index);
 		next unless @sig_parts;
 
+		my @to_check;
 		my @signature;
 		my @witness;
 		foreach my $part (@sig_parts) {
-			if ($part->{type} eq 'signature') {
-				push @signature, @{$part->{sigs}};
-			}
-			elsif ($part->{type} eq 'witness') {
-				push @witness, @{$part->{sigs}};
-			}
-			else {
-				Bitcoin::Crypto::Exception::PSBT->raise(
-					"bad finalizer type: got '$part->{type}', expected 'signature' or 'witness'"
-				);
+			my $to_push = $part->{type} eq 'signature'
+				? \@signature
+				: $part->{type} eq 'witness' ? \@witness
+				: die "bad PSBT finalizer part type $part->{type}"
+				;
+
+			push @to_check, @{$part->{sigs}}
+				if $part->{sigs};
+
+			push @{$to_push}, @{$part->{sigs}}
+				if $part->{sigs};
+
+			push @{$to_push}, @{$part->{more}}
+				if $part->{more};
+		}
+
+		# check sighashes in signatures
+		# NOTE: no checking for SIGHASH_DEFAULT (0x00) - may be a problem, but it
+		# is never present in the signature anyway
+		my $sighash = $self->get_all_fields('PSBT_IN_SIGHASH_TYPE', $input_index);
+		if ($sighash && $sighash->value) {
+			my $sighash_byte = chr $sighash->value;
+			foreach my $item (@to_check) {
+				Bitcoin::Crypto::Exception::PSBT->raise("bad sighash in PSBT input $input_index")
+					unless substr($item, -1) eq $sighash_byte;
 			}
 		}
 
 		$self->_finalize($input_index, \@signature, \@witness);
-
-		# TODO remove fields other than unknowns and utxo
-		# TODO check sighashes for each signature
 	}
 
 	return $self;
