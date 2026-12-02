@@ -331,13 +331,18 @@ sub finalize
 		if ($sighash && $sighash->value) {
 			my $sighash_byte = chr $sighash->value;
 			foreach my $item (@to_check) {
-				Bitcoin::Crypto::Exception::PSBT->raise("bad sighash in PSBT input $input_index")
-					unless substr($item, -1) eq $sighash_byte;
+				Bitcoin::Crypto::Exception::PSBT->raise(
+					"bad sighash in PSBT input $input_index"
+				) unless substr($item, -1) eq $sighash_byte;
 			}
 		}
 
 		$self->_finalize($input_index, \@signature, \@witness);
 	}
+
+	Bitcoin::Crypto::Exception::PSBT->raise(
+		'could not finalize the PSBT: unable to finalize all inputs'
+	) unless $self->is_final;
 
 	return $self;
 }

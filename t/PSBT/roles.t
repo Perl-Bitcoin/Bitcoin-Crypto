@@ -386,6 +386,25 @@ subtest 'should detect finalization state and remove unneeded fields after succe
 	is [$psbt->get_all_fields('PSBT_IN_SIGHASH_TYPE', 0)], [], 'sighash type removed ok';
 };
 
+subtest 'should raise an exception when finalization fails' => sub {
+	my $psbt = build_psbt(
+		[[$fake_txid, 0]],
+		@fields,
+		{
+			type => 'PSBT_IN_WITNESS_UTXO',
+			index => 0,
+			value => Bitcoin::Crypto::Transaction::Output->new(
+				value => 5000,
+				locking_script => [address => $priv->get_public_key->get_taproot_address],
+			),
+		},
+	);
+
+	my $ex = dies { $psbt->finalize };
+	isa_ok $ex, 'Bitcoin::Crypto::Exception::PSBT';
+	like $ex, qr{unable to finalize all inputs}, 'exception ok';
+};
+
 subtest 'should do nothing when calling sign twice' => sub {
 	my $psbt = build_psbt(
 		[[$fake_txid, 0]],
