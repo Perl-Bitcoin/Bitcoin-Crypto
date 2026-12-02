@@ -376,6 +376,72 @@ subtest 'should do nothing when calling sign twice' => sub {
 	is $psbt->sign($priv), 0, 'no inputs signed a second time';
 };
 
+subtest 'should do nothing when calling sign twice (P2TR key path)' => sub {
+	my $psbt = build_psbt(
+		[[$fake_txid, 0]],
+		@fields,
+		{
+			type => 'PSBT_IN_WITNESS_UTXO',
+			index => 0,
+			value => Bitcoin::Crypto::Transaction::Output->new(
+				value => 5000,
+				locking_script => [address => $priv->get_public_key->get_taproot_address],
+			),
+		},
+	);
+
+	is $psbt->sign($priv), 1, 'an input was signed';
+	is $psbt->sign($priv), 0, 'no inputs signed a second time';
+};
+
+subtest 'should do nothing when calling sign twice (P2TR script path)' => sub {
+	my $tree = btc_script_tree->new(
+		tree => [
+			[
+				{
+					id => 'test',
+					script => btc_tapscript->new
+						->push($priv->get_taproot_output_key->get_public_key->get_xonly_key)
+						->add('OP_CHECKSIG')
+						->add('OP_1')
+						->add('OP_NUMEQUAL'),
+					leaf_version => TAPSCRIPT_LEAF_VERSION,
+				},
+				{
+					script => btc_tapscript->new->add('OP_1'),
+					leaf_version => TAPSCRIPT_LEAF_VERSION,
+				}
+			],
+			{
+				script => btc_tapscript->new->add('OP_1'),
+				leaf_version => TAPSCRIPT_LEAF_VERSION,
+			}
+		]
+	);
+
+	my $psbt = build_psbt(
+		[[$fake_txid, 0]],
+		@fields,
+		{
+			type => 'PSBT_IN_WITNESS_UTXO',
+			index => 0,
+			value => Bitcoin::Crypto::Transaction::Output->new(
+				value => 10000,
+				locking_script => [address => $priv3->get_public_key->get_taproot_address($tree)],
+			),
+		},
+		{
+			type => 'PSBT_IN_TAP_LEAF_SCRIPT',
+			index => 0,
+			key => $tree->get_control_block('test', $priv3->get_public_key),
+			value => $tree->get_leaf('test'),
+		},
+	);
+
+	is $psbt->sign($priv), 1, 'an input was signed';
+	is $psbt->sign($priv), 0, 'no inputs signed a second time';
+};
+
 subtest 'should combine two PSBTs' => sub {
 	my $psbt1 = build_psbt(
 		[[$fake_txid, 0]],

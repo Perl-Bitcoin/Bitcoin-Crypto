@@ -74,6 +74,16 @@ sub _add_partial_signature_legacy
 	$self->_update_modifiable_flags($sighash);
 }
 
+sub _has_partial_signature_legacy
+{
+	my ($self, $input_index, $key) = @_;
+
+	my $public_hash = $key->get_public_key->get_hash;
+	my @sigs = $self->get_all_fields('PSBT_IN_PARTIAL_SIG', $input_index);
+
+	return any { $_->key->get_hash eq $public_hash } @sigs;
+}
+
 sub _add_partial_signature_taproot
 {
 	my ($self, $input_index, $key, $signature, $sighash, $leaf_hash) = @_;
@@ -97,10 +107,24 @@ sub _add_partial_signature_taproot
 	$self->_update_modifiable_flags($sighash);
 }
 
+sub _has_partial_signature_taproot
+{
+	my ($self, $input_index, $key) = @_;
+
+	my $key_sig = $self->get_all_fields('PSBT_IN_TAP_KEY_SIG', $input_index);
+	return !!1 if $key_sig;
+
+	my $public = $key->get_taproot_output_key->get_public_key->get_xonly_key;
+	my @sigs = $self->get_all_fields('PSBT_IN_TAP_SCRIPT_SIG', $input_index);
+
+	return any { $_->key->[0]->get_xonly_key eq $public } @sigs;
+}
+
 sub _do_sign_P2PKH
 {
 	my ($self, $key, $tx, $input, $input_index) = @_;
 
+	return 0 if $self->_has_partial_signature_legacy($input_index, $key);
 	return 0 if $self->_input_has_witness_utxo($input_index);
 
 	return 0 unless $key->get_public_key->get_hash eq $input->utxo->output->locking_script->get_raw_address;
@@ -118,6 +142,8 @@ sub _do_sign_P2PKH
 sub _do_sign_P2SH
 {
 	my ($self, $key, $tx, $input, $input_index) = @_;
+
+	return 0 if $self->_has_partial_signature_legacy($input_index, $key);
 
 	# is there a matching redeem script?
 	my $redeem = $self->get_all_fields('PSBT_IN_REDEEM_SCRIPT', $input_index);
@@ -162,6 +188,8 @@ sub _do_sign_P2WPKH
 {
 	my ($self, $key, $tx, $input, $input_index, $compat_script) = @_;
 
+	return 0 if $self->_has_partial_signature_legacy($input_index, $key);
+
 	my $to_compare = $compat_script
 		? $compat_script->get_raw_address
 		: $input->utxo->output->locking_script->get_raw_address
@@ -187,6 +215,8 @@ sub _do_sign_P2WPKH
 sub _do_sign_P2WSH
 {
 	my ($self, $key, $tx, $input, $input_index, $compat_script) = @_;
+
+	return 0 if $self->_has_partial_signature_legacy($input_index, $key);
 
 	# is there a matching witness redeem script?
 	my $redeem = $self->get_all_fields('PSBT_IN_WITNESS_SCRIPT', $input_index);
@@ -297,6 +327,8 @@ sub _do_sign_P2TR
 {
 	my ($self, $key, $tx, $input, $input_index) = @_;
 
+	return 0 if $self->_has_partial_signature_taproot($input_index, $key);
+
 	return $self->_do_sign_P2TR_scriptpath($key, $tx, $input, $input_index)
 		|| $self->_do_sign_P2TR_keypath($key, $tx, $input, $input_index);
 }
@@ -329,12 +361,8 @@ sub sign
 	my $tx = $self->get_transaction;
 	my $inputs = $tx->inputs;
 
-	my $public_hash = $key->get_public_key->get_hash;
 	my $signed = 0;
 	foreach my $input_index (0 .. $#{$inputs}) {
-		my @sigs = $self->get_all_fields('PSBT_IN_PARTIAL_SIG', $input_index);
-		next if any { $_->key->get_hash eq $public_hash } @sigs;
-
 		$signed += $self->_do_sign($key, $tx, $inputs->[$input_index], $input_index);
 	}
 
