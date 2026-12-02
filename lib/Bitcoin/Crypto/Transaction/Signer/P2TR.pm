@@ -121,8 +121,11 @@ sub _get_signature
 	my $runner = $self->_runner;
 
 	# make sure we have a taproot output key
+	# NOTE: if this is a script spend, tweaking the key with script tree is
+	# erroneus - the tree merkle root itself will be affected by the public
+	# key, so it's not possible to do it that way.
 	$privkey = $privkey->get_taproot_output_key(
-		$self->has_script_tree ? $self->script_tree->get_merkle_root : undef
+		!$self->script_spend && $self->has_script_tree ? $self->script_tree->get_merkle_root : undef
 	);
 	my $pubkey = $privkey->get_public_key;
 

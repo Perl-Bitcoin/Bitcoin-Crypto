@@ -117,7 +117,7 @@ $tx
 		script_tree => $tree,
 		public_key => $pub1,
 	)
-	->add_signature($priv1->get_taproot_output_key, sighash => SIGHASH_ALL)
+	->add_signature($priv1, sighash => SIGHASH_ALL)
 	->add_signature('')
 	->finalize;
 
