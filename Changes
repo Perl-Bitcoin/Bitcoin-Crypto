@@ -14,6 +14,7 @@ Revision history for Perl extension Bitcoin::Crypto.
 		- added remove_all_fields method
 		- added sign method
 		- added finalize method
+		- added is_final method
 		- added combine method
 	- Bitcoin::Crypto::PSBT::Map:
 		- added remove method

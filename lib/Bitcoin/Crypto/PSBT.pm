@@ -850,6 +850,14 @@ required for finalization, an exception will be raised.
 Returns the PSBT object itself. Call L</get_transaction> to get the signed
 transaction after finalizing.
 
+=head3 is_final
+
+	$state = $object->is_final()
+
+Returns a true value if the PSBT is considered to be final. A final PSBT has a
+C<PSBT_IN_FINAL_SCRIPTSIG> or C<PSBT_IN_FINAL_SCRIPTWITNESS> field (or both) in
+each of its fields.
+
 =head3 combine
 
 	$new_psbt = $object->combine($psbt2, ...)

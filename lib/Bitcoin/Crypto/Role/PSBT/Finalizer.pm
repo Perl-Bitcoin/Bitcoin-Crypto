@@ -4,7 +4,7 @@ use v5.14;
 use warnings;
 
 use Mooish::Base -standard, -role;
-use List::Util qw(first);
+use List::Util qw(any all first);
 use Bitcoin::Crypto qw(btc_script);
 use Bitcoin::Crypto::Constants qw(:psbt);
 
@@ -340,6 +340,25 @@ sub finalize
 	}
 
 	return $self;
+}
+
+sub is_final
+{
+	my ($self) = @_;
+
+	my %final_map;
+	foreach my $field_info ($self->list_fields) {
+		my $name = $field_info->[0]->name;
+		next unless any { $name eq $_ } qw(
+			PSBT_IN_FINAL_SCRIPTSIG
+			PSBT_IN_FINAL_SCRIPTWITNESS
+		);
+
+		$final_map{$field_info->[1]} = 1;
+	}
+
+	# PSBT is considered final if all inputs have a final field
+	return all { $final_map{$_} } 0 .. $self->input_count - 1;
 }
 
 1;

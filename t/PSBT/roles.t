@@ -358,7 +358,7 @@ subtest 'should detect wrong sighash in the signatures' => sub {
 	like $ex, qr{bad sighash}, 'exception ok';
 };
 
-subtest 'should remove unneeded fields after successful finalization' => sub {
+subtest 'should detect finalization state and remove unneeded fields after successful finalization' => sub {
 	my $psbt = build_psbt(
 		[[$fake_txid, 0]],
 		@fields,
@@ -378,7 +378,9 @@ subtest 'should remove unneeded fields after successful finalization' => sub {
 	);
 
 	is $psbt->sign($priv), 1, 'an input was signed';
+	ok !$psbt->is_final, 'psbt not final ok';
 	$psbt->finalize;
+	ok $psbt->is_final, 'psbt final ok';
 
 	is [$psbt->get_all_fields('PSBT_IN_PARTIAL_SIG', 0)], [], 'partial signatures removed ok';
 	is [$psbt->get_all_fields('PSBT_IN_SIGHASH_TYPE', 0)], [], 'sighash type removed ok';
