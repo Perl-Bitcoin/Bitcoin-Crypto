@@ -358,6 +358,32 @@ subtest 'should detect wrong sighash in the signatures' => sub {
 	like $ex, qr{bad sighash}, 'exception ok';
 };
 
+subtest 'should remove unneeded fields after successful finalization' => sub {
+	my $psbt = build_psbt(
+		[[$fake_txid, 0]],
+		@fields,
+		{
+			type => 'PSBT_IN_WITNESS_UTXO',
+			index => 0,
+			value => Bitcoin::Crypto::Transaction::Output->new(
+				value => 10_000,
+				locking_script => [address => $priv->get_public_key->get_segwit_address],
+			),
+		},
+		{
+			type => 'PSBT_IN_SIGHASH_TYPE',
+			index => 0,
+			value => SIGHASH_NONE | SIGHASH_ANYONECANPAY,
+		},
+	);
+
+	is $psbt->sign($priv), 1, 'an input was signed';
+	$psbt->finalize;
+
+	is [$psbt->get_all_fields('PSBT_IN_PARTIAL_SIG', 0)], [], 'partial signatures removed ok';
+	is [$psbt->get_all_fields('PSBT_IN_SIGHASH_TYPE', 0)], [], 'sighash type removed ok';
+};
+
 subtest 'should do nothing when calling sign twice' => sub {
 	my $psbt = build_psbt(
 		[[$fake_txid, 0]],

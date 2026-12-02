@@ -14,7 +14,7 @@ use Bitcoin::Crypto::Util::Internal qw(to_format pack_compactsize unpack_compact
 has field 'map' => (
 	isa => InstanceOf ['Bitcoin::Crypto::PSBT::Map'],
 	writer => -hidden,
-	clearer => -hidden,
+	clearer => 1,
 	weak_ref => 1,
 );
 
@@ -63,7 +63,7 @@ sub _cloned
 {
 	my ($self) = @_;
 
-	$self->_clear_map;
+	$self->clear_map;
 }
 
 sub validate
@@ -281,9 +281,11 @@ serializers to update it as a convenience.
 
 The L<Bitcoin::Crypto::PSBT::Map> object this field belongs to. Field can only
 belong to a single map at a time. There is no need to set it manually, it will
-be set when adding the field to a map.
+be set when adding the field to a map or removing it from one.
 
 I<writer:> C<set_map>
+
+I<clearer:> C<clear_map>
 
 =head3 type
 

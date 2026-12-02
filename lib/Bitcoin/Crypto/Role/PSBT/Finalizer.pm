@@ -6,6 +6,7 @@ use warnings;
 use Mooish::Base -standard, -role;
 use List::Util qw(first);
 use Bitcoin::Crypto qw(btc_script);
+use Bitcoin::Crypto::Constants qw(:psbt);
 
 requires qw(
 	version
@@ -258,7 +259,37 @@ sub _finalize
 		);
 	}
 
-	# TODO remove fields other than unknowns and utxo
+	# list all fields to remove, since according to BIP174, unknown fields
+	# should not be removed. Treat all propertiary fields as unknown.
+	# this list is complete for BIPs 174. 370 and 371
+	state $to_remove = {
+		map { $_ => 1 }
+			qw(
+			PSBT_IN_PARTIAL_SIG
+			PSBT_IN_SIGHASH_TYPE
+			PSBT_IN_REDEEM_SCRIPT
+			PSBT_IN_WITNESS_SCRIPT
+			PSBT_IN_BIP32_DERIVATION
+			PSBT_IN_RIPEMD160
+			PSBT_IN_SHA256
+			PSBT_IN_HASH160
+			PSBT_IN_HASH256
+			PSBT_IN_TAP_KEY_SIG
+			PSBT_IN_TAP_SCRIPT_SIG
+			PSBT_IN_TAP_LEAF_SCRIPT
+			PSBT_IN_TAP_BIP32_DERIVATION
+			PSBT_IN_TAP_INTERNAL_KEY
+			PSBT_IN_TAP_MERKLE_ROOT
+			)
+	};
+
+	foreach my $field_info ($self->list_fields) {
+		next unless $field_info->[0]->map_type eq PSBT_INPUT_MAP;
+		next unless $field_info->[1] == $input_index;
+		next unless $to_remove->{$field_info->[0]->name};
+
+		$self->remove_all_fields(@{$field_info});
+	}
 }
 
 sub finalize

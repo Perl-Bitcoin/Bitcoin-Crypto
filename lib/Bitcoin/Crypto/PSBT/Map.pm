@@ -5,7 +5,7 @@ use warnings;
 
 use Mooish::Base -standard;
 use Types::Common -sigs;
-use List::Util qw(any);
+use List::Util qw(any first);
 
 use Bitcoin::Crypto::PSBT::Field;
 use Bitcoin::Crypto::Types -types;
@@ -77,6 +77,28 @@ sub add
 
 	$field->set_map($self);
 	push @{$self->fields}, $field;
+
+	return $self;
+}
+
+signature_for remove => (
+	method => !!1,
+	positional => [InstanceOf ['Bitcoin::Crypto::PSBT::Field']],
+);
+
+sub remove
+{
+	my ($self, $field) = @_;
+
+	my $fields = $self->fields;
+	my $index = first { $fields->[$_] == $field } keys @{$fields};
+
+	Bitcoin::Crypto::Exception::PSBT->raise(
+		'This field is not used in this map'
+	) unless defined $index;
+
+	$field->clear_map;
+	splice @{$fields}, $index, 1;
 
 	return $self;
 }
@@ -295,6 +317,13 @@ Whether this map requires an index.
 Same as L<Bitcoin::Crypto::PSBT/add_field>, but only accepts a constructed
 field. There is also no need to specify the index, since the map knows its own
 index.
+
+=head3 remove
+
+	$map = $map->remove($field)
+
+Removes C<$field> (an instance of L</Bitcoin::Crypto::PSBT::Field>) from the
+map. If the field is not found, an exception is raised.
 
 =head3 find
 

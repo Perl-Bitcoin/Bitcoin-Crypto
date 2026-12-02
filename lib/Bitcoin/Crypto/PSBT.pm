@@ -178,6 +178,29 @@ sub get_all_fields
 	return $map->find($type, $key);
 }
 
+signature_for remove_all_fields => (
+	method => !!1,
+	positional => [
+		PSBTFieldType,
+		Maybe [PositiveOrZeroInt], {default => undef},
+		Maybe [ByteStr], {default => undef}
+	],
+);
+
+sub remove_all_fields
+{
+	my ($self, $type, $index, $key) = @_;
+
+	my $map = $self->_get_map($type->map_type, index => $index);
+	if ($map) {
+		foreach my $field ($map->find($type, $key)) {
+			$map->remove($field);
+		}
+	}
+
+	return $self;
+}
+
 sub add_field
 {
 	my ($self, @data) = @_;
@@ -709,6 +732,14 @@ fields with different key data.
 
 The return value is a list (not an array), so using it in scalar context will
 get the last found field (as opposed to a field count).
+
+=head3 remove_all_fields
+
+	$object = $object->remove_all_fields($field_type_name, $map_index = undef, $key = undef)
+
+Removes all fields that match the given criteria from the PSBT. The fields
+removed are the ones L</get_all_fields> would return when called with the same
+arguments.
 
 =head3 add_field
 
