@@ -251,6 +251,7 @@ sub _do_sign_P2TR_keypath
 sub _do_sign_P2TR_scriptpath
 {
 	my ($self, $key, $tx, $input, $input_index) = @_;
+	my $signer_key = $key->get_taproot_output_key;
 
 	my @leaves = $self->get_all_fields('PSBT_IN_TAP_LEAF_SCRIPT', $input_index);
 	return 0 unless @leaves;
@@ -264,7 +265,7 @@ sub _do_sign_P2TR_scriptpath
 		next if $leaf_obj->leaf_version != TAPSCRIPT_LEAF_VERSION;
 
 		my $pubkeys = $script->get_raw_address;
-		my $this_pubkey = $key->get_public_key->get_xonly_key;
+		my $this_pubkey = $signer_key->get_public_key->get_xonly_key;
 		my $index = first { $pubkeys->[$_] eq $this_pubkey } keys @{$pubkeys};
 		next unless defined $index;
 
@@ -281,10 +282,10 @@ sub _do_sign_P2TR_scriptpath
 			$signer->add_signature('');
 		}
 
-		my $signature = $signer->add_signature($key, sighash => $sighash ? $sighash->value : undef)
+		my $signature = $signer->add_signature($signer_key, sighash => $sighash ? $sighash->value : undef)
 			->signature->[-1];
 
-		$self->_add_partial_signature_taproot($input_index, $key, $signature, $sighash, $leaf_obj->hash);
+		$self->_add_partial_signature_taproot($input_index, $signer_key, $signature, $sighash, $leaf_obj->hash);
 		$signed = 1;
 	}
 
