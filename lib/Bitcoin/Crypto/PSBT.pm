@@ -837,6 +837,11 @@ path) inputs. P2SH, P2SH(P2WSH) and P2WSH will only be signed if they contain a
 P2MS script inside them. P2TR (script path) will be signed if it contains a
 C<TAPSCRIPT_MULTISIG> script. Any other script will require manual signing.
 
+All signing-specific data must be already present inside PSBT. This can include
+C<PSBT_IN_SIGHASH_TYPE>, C<PSBT_IN_REDEEM_SCRIPT>, C<PSBT_IN_WITNESS_SCRIPT>,
+C<PSBT_IN_TAP_LEAF_SCRIPT>, C<PSBT_IN_TAP_MERKLE_ROOT>, as well as UTXO fields
+and field required by the PSBT format to form a valid transaction.
+
 Signing PSBTv2 will automatically adjust C<PSBT_GLOBAL_TX_MODIFIABLE> flags
 accordingly.
 
@@ -846,6 +851,8 @@ accordingly.
 
 Finalizes the state of a fully signed PSBT. If the PSBT is missing fields
 required for finalization, an exception will be raised.
+
+The same types of scripts can be finalized as mentioned in L</sign>.
 
 Returns the PSBT object itself. Call L</get_transaction> to get the signed
 transaction after finalizing.
@@ -861,7 +868,7 @@ each of its fields.
 =head3 combine
 
 	$new_psbt = $object->combine($psbt2, ...)
-	$new_psbt = $class->combine($psbt1, $psbt2, ...)
+	$new_psbt = $class->combine($object, $psbt2, ...)
 
 Combines the contents of multiple PSBTs into a brand new one. C<$new_psbt> will
 contain all fields of the combined PSBTs, except the ones which were
