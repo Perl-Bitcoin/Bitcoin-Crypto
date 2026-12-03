@@ -449,6 +449,8 @@ my %types = (
 		},
 	},
 
+	# NOTE: this comes from BIP127 which isn't technically implemented, but no
+	# harm in keeping it anyway
 	PSBT_IN_POR_COMMITMENT => {
 		code => 0x09,
 		value_data => "Bytestring value",
