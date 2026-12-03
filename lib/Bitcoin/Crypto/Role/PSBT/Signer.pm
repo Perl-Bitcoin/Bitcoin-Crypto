@@ -337,6 +337,11 @@ sub _do_sign
 {
 	my ($self, $key, $tx, $input, $input_index) = @_;
 
+	# is this input finalized already?
+	my $signature_field = $self->get_all_fields('PSBT_IN_FINAL_SCRIPTSIG', $input_index);
+	my $witness_field = $self->get_all_fields('PSBT_IN_FINAL_SCRIPTWITNESS', $input_index);
+	return 0 if $signature_field || $witness_field;
+
 	# custom script - unsupported
 	my $type = $input->utxo->output->locking_script->type;
 	return 0 unless defined $type;

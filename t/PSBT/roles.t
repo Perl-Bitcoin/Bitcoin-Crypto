@@ -421,6 +421,9 @@ subtest 'should do nothing when calling sign twice' => sub {
 
 	is $psbt->sign($priv), 1, 'an input was signed';
 	is $psbt->sign($priv), 0, 'no inputs signed a second time';
+
+	$psbt->finalize;
+	is $psbt->sign($priv), 0, 'no inputs signed after finalization';
 };
 
 subtest 'should do nothing when calling sign twice (P2TR key path)' => sub {
