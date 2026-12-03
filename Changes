@@ -1,6 +1,8 @@
 Revision history for Perl extension Bitcoin::Crypto.
 
 {{$NEXT}}
+
+4.006 Thu Dec 3, 2026
 	[Public interface changes]
 	- Bitcoin::Crypto::Transaction::Input:
 		- added serialized_witness method
