@@ -229,6 +229,20 @@ subtest 'should correctly handle duplicated leaves with no ids' => sub {
 	is _hex_arr($leaves->[2]->path), _hex_arr([$hash, $hash]), 'path from leaf 3 ok';
 };
 
+subtest 'should not use tree leaves in multiple trees' => sub {
+	my $leaf = Bitcoin::Crypto::Script::Tree::Leaf->new(
+		leaf_version => TAPSCRIPT_LEAF_VERSION,
+		script => btc_tapscript->new->add('OP_1'),
+	);
+
+	btc_script_tree->new(tree => [$leaf, {hash => "\x01" x 32}])->get_merkle_root;
+	is $leaf->path, [], 'leaf path unaffected after new';
+
+	btc_script_tree->from_path($leaf, ["\x01" x 32])->get_merkle_root;
+	is $leaf->path, [], 'leaf path unaffected after from_path';
+
+};
+
 done_testing;
 
 sub _hex_arr

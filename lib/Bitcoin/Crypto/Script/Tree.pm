@@ -52,7 +52,7 @@ sub _traverse
 					);
 				}
 				elsif (blessed $item && $item->isa('Bitcoin::Crypto::Script::Tree::Leaf')) {
-					$value = $item;
+					$value = $item->clone;
 					$value->set_depth(scalar @stack);
 				}
 
@@ -207,6 +207,7 @@ sub from_path
 {
 	my ($class, $leaf, $path) = @_;
 
+	$leaf = $leaf->clone;
 	my @path = @$path;
 	while (@path) {
 		my $this_level = [$leaf, {hash => shift @path}];

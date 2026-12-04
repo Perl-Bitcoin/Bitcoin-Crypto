@@ -1,6 +1,8 @@
 Revision history for Perl extension Bitcoin::Crypto.
 
 {{$NEXT}}
+	[Fixes]
+	- fix script tree leaves possibly accumulating paths from multiple trees
 
 4.006 Thu Dec 3, 2026
 	[Public interface changes]

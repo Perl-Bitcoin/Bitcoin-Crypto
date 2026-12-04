@@ -34,7 +34,12 @@ has param 'hash' => (
 
 has field 'path' => (
 	isa => ArrayRef [ByteStr],
-	default => sub { [] },
+	lazy => sub { [] },
+	clearer => -hidden,
+);
+
+with qw(
+	Bitcoin::Crypto::Role::ShallowClone
 );
 
 sub BUILD
@@ -42,6 +47,13 @@ sub BUILD
 	my ($self) = @_;
 
 	$self->hash;    # forces integrity check and fills ->{hash} slot
+}
+
+sub _cloned
+{
+	my ($self) = @_;
+
+	$self->_clear_path;
 }
 
 sub _build_hash
