@@ -6,8 +6,6 @@ use warnings;
 use Mooish::Base -standard;
 
 use Bitcoin::Crypto::Helpers qw(standard_push);
-use Bitcoin::Crypto::Script::Opcode;
-use Bitcoin::Crypto::Tapscript::Opcode;
 use Bitcoin::Crypto::Script::Runner;
 
 has param 'type' => (
@@ -130,7 +128,7 @@ sub _build_blueprints
 		],
 
 		[
-			['TAPSCRIPT_MULTISIG', 'Bitcoin::Crypto::Tapscript::Opcode'],
+			['TAPSCRIPT_MULTISIG', 'Bitcoin::Crypto::Tapscript'],
 			[KIND_DATA, 'first_public_key', 32],
 			'OP_CHECKSIG',
 			[
@@ -192,15 +190,23 @@ sub _build_blueprints
 	# pre-process blueprints for faster execution
 	foreach my $variant (@blueprints) {
 		my ($type, @parts) = @$variant;
+		my $script_class;
 
 		if (ref $type eq 'ARRAY') {
-			($type, $opcode_class) = @{$type};
+			($type, $script_class) = @{$type};
 		}
 		else {
-			$opcode_class = 'Bitcoin::Crypto::Script::Opcode';
+			$script_class = "Bitcoin::Crypto::Script";
 		}
 
-		$variant = [$type, [$preprocess_parts->(@parts)]];
+		# NOTE: script class will most likely use recognition at compile time.
+		# Require it at runtime to avoid dependency loop. String eval is safe
+		# here because we only accept predefined data from this script
+		eval "require $script_class";
+		die $@ if $@;
+
+		$opcode_class = $script_class->opcode_class;
+		$variant = [$type, $script_class, [$preprocess_parts->(@parts)]];
 	}
 
 	return \@blueprints;
@@ -284,7 +290,8 @@ sub check
 				vars => {},
 			);
 
-			next unless _check_blueprint_segment($ops, $blueprint->[1], \%state);
+			next unless $script->isa($blueprint->[1]);
+			next unless _check_blueprint_segment($ops, $blueprint->[2], \%state);
 			next unless $state{pos} == @{$ops};
 
 			return $class->new(

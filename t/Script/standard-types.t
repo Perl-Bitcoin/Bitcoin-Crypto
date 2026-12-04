@@ -1,9 +1,9 @@
 use Test2::V0;
-use Bitcoin::Crypto qw(btc_script);
 use Bitcoin::Crypto::Util qw(to_format);
 
 my @cases = (
 	[
+		'Bitcoin::Crypto::Script',
 		'P2PK',
 		[
 			hex =>
@@ -15,6 +15,7 @@ my @cases = (
 	],
 
 	[
+		'Bitcoin::Crypto::Script',
 		'P2PK',
 		[hex => '2102394fde5115357067c1d728210fc43aa1573ed52522b6f6d560fe29f1d0d1967cac'],
 		1,
@@ -23,6 +24,7 @@ my @cases = (
 	],
 
 	[
+		'Bitcoin::Crypto::Script',
 		'P2PKH',
 		[hex => '76a9142099fe62b65c69928ffef486987f8216fd68f9c488ac'],
 		1,
@@ -30,6 +32,7 @@ my @cases = (
 	],
 
 	[
+		'Bitcoin::Crypto::Script',
 		'P2SH',
 		[hex => 'a9149a8f9842b219cf5a54dfd389593b6a3dfe838a2687'],
 		undef,
@@ -37,6 +40,7 @@ my @cases = (
 	],
 
 	[
+		'Bitcoin::Crypto::Script',
 		'P2MS',
 		[
 			hex =>
@@ -55,6 +59,7 @@ my @cases = (
 
 	# P2MS, but zero keys and signatures
 	[
+		'Bitcoin::Crypto::Script',
 		'P2MS',
 		[
 			hex =>
@@ -67,6 +72,7 @@ my @cases = (
 
 	# P2MS, but contains a non-strict encoded uncompressed key (starting with 06)
 	[
+		'Bitcoin::Crypto::Script',
 		'P2MS',
 		[
 			hex =>
@@ -80,6 +86,7 @@ my @cases = (
 	],
 
 	[
+		'Bitcoin::Crypto::Script',
 		'P2WPKH',
 		[hex => '00145f011e3cfa337698e7fe4502143eb6ada0b5a3d1'],
 		1,
@@ -87,6 +94,7 @@ my @cases = (
 	],
 
 	[
+		'Bitcoin::Crypto::Script',
 		'P2WSH',
 		[hex => '0020e5c7c00d174631d2d1e365d6347b016fb87b6a0c08902d8e443989cb771fa7ec'],
 		undef,
@@ -94,6 +102,7 @@ my @cases = (
 	],
 
 	[
+		'Bitcoin::Crypto::Script',
 		'P2TR',
 		[hex => '5120ab0271db7bcba922e74a05051a00c250b4e79a893908e16c61b153cb2a7a45c9'],
 		1,
@@ -101,6 +110,7 @@ my @cases = (
 	],
 
 	[
+		'Bitcoin::Crypto::Script',
 		'NULLDATA',
 		[hex => '6a0b68656c6c6f20776f726c64'],
 		undef,
@@ -108,6 +118,7 @@ my @cases = (
 	],
 
 	[
+		'Bitcoin::Crypto::Script',
 		'NULLDATA',
 		[
 			hex =>
@@ -123,6 +134,7 @@ my @cases = (
 	],
 
 	[
+		'Bitcoin::Crypto::Script',
 		'UNKNOWN_SEGWIT',
 		[hex => '5f022233'],
 		undef,
@@ -130,6 +142,7 @@ my @cases = (
 	],
 
 	[
+		'Bitcoin::Crypto::Tapscript',
 		'TAPSCRIPT_MULTISIG',
 		[
 			hex =>
@@ -148,6 +161,7 @@ my @cases = (
 
 	# TAPSCRIPT_MULTISIG with more than 16 signatures
 	[
+		'Bitcoin::Crypto::Tapscript',
 		'TAPSCRIPT_MULTISIG',
 		[
 			hex =>
@@ -180,6 +194,7 @@ my @cases = (
 
 	# TAPSCRIPT_MULTISIG, but no OP_CHECKSIGADDs
 	[
+		'Bitcoin::Crypto::Tapscript',
 		'TAPSCRIPT_MULTISIG',
 		[hex => '2011db93e1dcdb8a016b49840f8c53bc1eb68a382e97b1482ecad7b148a6909a5cac519c'],
 		1,
@@ -191,60 +206,77 @@ my @cases = (
 
 	# P2PKH, but OP_CHECKSIG is duplicated
 	[
+		'Bitcoin::Crypto::Script',
 		undef,
 		[hex => '76a9142099fe62b65c69928ffef486987f8216fd68f9c488acac']
 	],
 
 	# P2MS, but no signatures number
 	[
+		'Bitcoin::Crypto::Script',
 		undef,
 		[hex => '00ae']
 	],
 
 	# P2MS, but more signatures than pubkeys
 	[
+		'Bitcoin::Crypto::Script',
 		undef,
 		[hex => '0100ae']
 	],
 
+	# TAPSCRIPT_MULTISIG, but not tapscript
+	[
+		'Bitcoin::Crypto::Script',
+		undef,
+		[hex => '2011db93e1dcdb8a016b49840f8c53bc1eb68a382e97b1482ecad7b148a6909a5cac519c'],
+	],
+
 	# TAPSCRIPT_MULTISIG, but more signatures than pubkeys
 	[
+		'Bitcoin::Crypto::Tapscript',
 		undef,
 		[hex => '2011db93e1dcdb8a016b49840f8c53bc1eb68a382e97b1482ecad7b148a6909a5cac529c'],
 	],
 
 	# unknown segwit, too short
 	[
+		'Bitcoin::Crypto::Script',
 		undef,
 		[hex => '5f0122']
 	],
 
 	# bad push, past the end of script
 	[
+		'Bitcoin::Crypto::Script',
 		undef,
 		[hex => '0f0001'],
 	],
 
 	# OP_VERIF in script after OP_RETURN
 	[
+		'Bitcoin::Crypto::Script',
 		undef,
 		[hex => '6a66050102030405'],
 	],
 
 	# P2WPKH, but non-standard push
 	[
+		'Bitcoin::Crypto::Script',
 		undef,
 		[hex => '004c145f011e3cfa337698e7fe4502143eb6ada0b5a3d1'],
 	],
 
 	# P2WPKH, but prepended by 22 byte push, like compat program
 	[
+		'Bitcoin::Crypto::Script',
 		undef,
 		[hex => '1600145f011e3cfa337698e7fe4502143eb6ada0b5a3d1'],
 	],
 
 	# P2TR, but push past end of the script (1 missing byte)
 	[
+		'Bitcoin::Crypto::Script',
 		undef,
 		[hex => '5120ab0271db7bcba922e74a05051a00c250b4e79a893908e16c61b153cb2a7a45'],
 	]
@@ -252,13 +284,16 @@ my @cases = (
 
 my $case_num = 0;
 foreach my $case (@cases) {
-	my ($type, $raw_script, $sigs, $address, $raw_address) = @$case;
+	my ($script_class, $type, $raw_script, $sigs, $address, $raw_address) = @$case;
 	my $type_str = $type // 'no type';
+
+	eval "require $script_class";
+	die $@ if $@;
 
 	subtest "testing case $case_num ($type_str)" => sub {
 
 		subtest "testing script type guessing" => sub {
-			my $script = btc_script->from_serialized($raw_script);
+			my $script = $script_class->from_serialized($raw_script);
 
 			my $got_type = $script->type // 'no type';
 			is !!$script->has_type, !!$type, 'has_type ok';
@@ -266,7 +301,7 @@ foreach my $case (@cases) {
 		};
 
 		subtest "testing address" => sub {
-			my $script = btc_script->from_serialized($raw_script);
+			my $script = $script_class->from_serialized($raw_script);
 
 			is $script->required_sigs, $sigs, 'required_sigs ok';
 

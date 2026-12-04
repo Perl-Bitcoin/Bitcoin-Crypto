@@ -3,6 +3,7 @@ Revision history for Perl extension Bitcoin::Crypto.
 {{$NEXT}}
 	[Fixes]
 	- fix script tree leaves possibly accumulating paths from multiple trees
+	- fix regular scripts being recognized as TAPSCRIPT_MULTISIG type scripts
 
 4.006 Thu Dec 3, 2026
 	[Public interface changes]
