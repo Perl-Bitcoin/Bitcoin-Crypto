@@ -133,5 +133,13 @@ subtest 'pushing short bytes should clear the object' => sub {
 	is $script->type, undef, 'script type after modification ok';
 };
 
+subtest 'get_address on unknown v0 address returns the address' => sub {
+	my $script = btc_script->new
+		->add('OP_0')
+		->push([hex => '0102030405']);
+
+	is $script->get_address, undef, 'address ok';
+};
+
 done_testing;
 

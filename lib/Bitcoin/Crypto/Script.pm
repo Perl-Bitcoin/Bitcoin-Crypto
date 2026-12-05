@@ -8,6 +8,7 @@ use Types::Common -sigs;
 use Crypt::Digest::SHA256 qw(sha256);
 use Scalar::Util qw(blessed);
 use List::Util qw(any);
+use Feature::Compat::Try;
 
 use Bitcoin::Crypto::Base58 qw(encode_base58check decode_base58check);
 use Bitcoin::Crypto::Bech32 qw(encode_segwit decode_segwit get_hrp);
@@ -459,8 +460,15 @@ sub get_address
 			'this network does not support segregated witness'
 		) unless $self->network->supports_segwit;
 
-		my $version = pack 'C', $self->segwit_version;
-		return encode_segwit($self->network->segwit_hrp, $version . $address);
+		# return undef on invalid segwit programs instead of raising an
+		# exception. Example: v0 segwit with length of 5 is invalid
+		try {
+			return encode_segwit($self->network->segwit_hrp, pack('C', $self->segwit_version) . $address);
+		}
+		catch ($ex) {
+			die $ex unless blessed $ex && $ex->isa('Bitcoin::Crypto::Exception::SegwitProgram');
+			return undef;
+		}
 	}
 	elsif ($self->type eq 'P2PKH') {
 		return encode_base58check($self->network->p2pkh_byte . $address);
