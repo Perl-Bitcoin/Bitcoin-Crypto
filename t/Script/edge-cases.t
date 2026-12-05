@@ -1,6 +1,7 @@
 use Test2::V0;
 
 use Bitcoin::Crypto qw(btc_script);
+use Bitcoin::Crypto::Util qw(to_format);
 use Bitcoin::Crypto::Constants qw(:script);
 
 use lib 't/lib';
@@ -40,9 +41,12 @@ subtest 'should not mistake P2WSH for P2TR' => sub {
 
 subtest 'should allow creating a P2MS standard script with exotic configuration' => sub {
 	ok lives {
-		btc_script->from_standard(
+		my $script = btc_script->from_standard(
 			P2MS => [0],
 		);
+
+		is to_format [hex => $script->to_serialized], '0000ae', 'script ok';
+		is $script->type, 'P2MS', 'script type ok';
 	}, 'empty P2MS';
 
 	ok lives {

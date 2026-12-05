@@ -142,14 +142,14 @@ sub _build
 					'P2MS script number of signatures should not be negative or exceed the number of pubkeys'
 				) unless $signatures_num >= 0 && $signatures_num <= @pubkeys;
 
-				$self->push(chr $signatures_num);
+				$self->push_number($signatures_num);
 
 				foreach my $pubkey (@pubkeys) {
 					$self->push($pubkey);
 				}
 
 				$self
-					->push(chr scalar @pubkeys)
+					->push_number(scalar @pubkeys)
 					->add('OP_CHECKMULTISIG');
 			},
 
