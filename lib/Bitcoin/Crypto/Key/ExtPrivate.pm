@@ -344,7 +344,10 @@ C<$path>. Dies on error.
 
 See BIP32 document for details on derivation paths and methods.
 
-Returns a new extended key instance - result of a derivation.
+Note that your derivation path must start with m (lowercase m).
+
+Returns a new extended key instance - result of a derivation. Returns the same
+instance for path C<m>.
 
 =head3 derive_key_bip44
 

@@ -180,10 +180,10 @@ C<$path>. Dies on error.
 
 See BIP32 document for details on derivation paths and methods.
 
-Note that public keys cannot derive private keys and your derivation path must
-start with M (capital m).
+Note that your derivation path must start with M (uppercase m).
 
-Returns a new extended key instance - result of a derivation.
+Returns a new extended key instance - result of a derivation. Returns the same
+instance for path C<M>.
 
 =head3 derive_key_bip44
 
