@@ -206,7 +206,7 @@ In no particular order:
 
 =head1 COPYRIGHT AND LICENSE
 
-Copyright (C) 2018 - 2025 by Bartosz Jarzyna
+Copyright (C) 2018 - 2027 by Bartosz Jarzyna
 
 This library is free software; you can redistribute it and/or modify
 it under the same terms as Perl itself.
