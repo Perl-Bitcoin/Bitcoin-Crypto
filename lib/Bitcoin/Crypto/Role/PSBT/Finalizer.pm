@@ -326,6 +326,11 @@ sub finalize
 		}
 
 		# check sighashes in signatures
+		# NOTE: partial signatures are typed bytestrings of certain length (at
+		# PSBT::FieldType level), so empty strings here must come from the
+		# finalization process itself, not from PSBT fields. This makes it safe
+		# to skip checking if the script is taproot and simply filter out empty
+		# signatures
 		# NOTE: no checking for SIGHASH_DEFAULT (0x00) - may be a problem, but it
 		# is never present in the signature anyway
 		my $sighash = $self->get_all_fields('PSBT_IN_SIGHASH_TYPE', $input_index);
@@ -334,7 +339,7 @@ sub finalize
 			foreach my $item (@to_check) {
 				Bitcoin::Crypto::Exception::PSBT->raise(
 					"bad sighash in PSBT input $input_index"
-				) unless substr($item, -1) eq $sighash_byte;
+				) if length $item && substr($item, -1) ne $sighash_byte;
 			}
 		}
 

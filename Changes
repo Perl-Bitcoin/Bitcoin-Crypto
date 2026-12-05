@@ -5,6 +5,7 @@ Revision history for Perl extension Bitcoin::Crypto.
 	- fix script tree leaves possibly accumulating paths from multiple trees
 	- fix regular scripts being recognized as TAPSCRIPT_MULTISIG type scripts
 	- fix P2MS script builder incorrectly pushing bytes instead of numbers, which failed for some edge cases
+	- fix PSBT finalizer rejecting empty signatures in taproot script spends when PSBT_IN_SIGHASH_TYPE is present
 
 4.006 Thu Dec 3, 2026
 	[Public interface changes]

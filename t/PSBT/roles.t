@@ -358,6 +358,57 @@ subtest 'should detect wrong sighash in the signatures' => sub {
 	like $ex, qr{bad sighash}, 'exception ok';
 };
 
+subtest 'should skip checking sighash in empty taproot signatures' => sub {
+	my $tree = btc_script_tree->new(
+		tree => [
+			{
+				id => 'test',
+				script => btc_tapscript->new
+					->push($priv->get_taproot_output_key->get_public_key->get_xonly_key)
+					->add('OP_CHECKSIG')
+					->push($priv2->get_taproot_output_key->get_public_key->get_xonly_key)
+					->add('OP_CHECKSIGADD')
+					->add('OP_1')
+					->add('OP_NUMEQUAL'),
+				leaf_version => TAPSCRIPT_LEAF_VERSION,
+			},
+			{
+				script => btc_tapscript->new->add('OP_1'),
+				leaf_version => TAPSCRIPT_LEAF_VERSION,
+			}
+		]
+	);
+
+	my $psbt = build_psbt(
+		[[$fake_txid, 0]],
+		@fields,
+		{
+			type => 'PSBT_IN_WITNESS_UTXO',
+			index => 0,
+			value => Bitcoin::Crypto::Transaction::Output->new(
+				value => 10000,
+				locking_script => [address => $priv3->get_public_key->get_taproot_address($tree)],
+			),
+		},
+		{
+			type => 'PSBT_IN_TAP_LEAF_SCRIPT',
+			index => 0,
+			key => $tree->get_control_block('test', $priv3->get_public_key),
+			value => $tree->get_leaf('test'),
+		},
+		{
+			type => 'PSBT_IN_SIGHASH_TYPE',
+			index => 0,
+			value => SIGHASH_ALL | SIGHASH_ANYONECANPAY,
+		},
+	);
+
+	is $psbt->sign($priv), 1, 'input signed ok';
+	$psbt->finalize;
+
+	ok lives { $psbt->get_transaction->verify }, 'verification passed';
+};
+
 subtest 'should detect finalization state and remove unneeded fields after successful finalization' => sub {
 	my $psbt = build_psbt(
 		[[$fake_txid, 0]],
