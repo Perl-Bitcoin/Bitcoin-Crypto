@@ -59,6 +59,10 @@ sub witness_program
 		(TAPROOT_WITNESS_VERSION) => sub {
 			my ($self, $params) = @_;
 
+			Bitcoin::Crypto::Exception::AddressGenerate->raise(
+				"trying to get a taproot address with a tweak on already tweaked key"
+			) if defined $params->{tweak_suffix} && $self->taproot_output;
+
 			$self = $self->get_taproot_output_key($params->{tweak_suffix});
 			return $self->get_xonly_key;
 		},

@@ -106,5 +106,23 @@ subtest 'should not check sighash for an unknown pubkey type' => sub {
 	ok lives { $tx->verify }, 'verification successful';
 };
 
+subtest 'should disallow creating a taproot_output key with a tweak out of already tweaked key' => sub {
+	my $tree = btc_script_tree->new(
+		tree => [
+			{
+				leaf_version => TAPSCRIPT_LEAF_VERSION,
+				script => btc_tapscript->new->add('OP_1'),
+			}
+		]
+	);
+
+	ok lives { $pub->get_taproot_address($tree) }, 'generation on normal public key ok';
+	ok lives { $pub->get_taproot_output_key($tree->get_merkle_root)->get_taproot_address() },
+		'generation with no tweak ok';
+	isa_ok dies { $pub->get_taproot_output_key($tree->get_merkle_root)->get_taproot_address($tree) },
+		['Bitcoin::Crypto::Exception::AddressGenerate'],
+		'generation on tweaked public key ok';
+};
+
 done_testing;
 
