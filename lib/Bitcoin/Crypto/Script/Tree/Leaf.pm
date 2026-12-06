@@ -10,7 +10,7 @@ use Bitcoin::Crypto::Types -types;
 use Bitcoin::Crypto::Util::Internal qw(tagged_hash pack_compactsize to_format);
 
 has option 'depth' => (
-	isa => PositiveInt,
+	isa => PositiveOrZeroInt,
 	writer => 1,
 );
 

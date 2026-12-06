@@ -31,42 +31,48 @@ sub _traverse
 {
 	my ($self) = @_;
 
-	my @stack = ({nodes => [@{$self->tree}], results => []});
+	my @stack = ({nodes => [[@{$self->tree}]], results => []});
 	my $result;
 
-	while ('avoiding recursion by using stack') {
+	while ('avoiding recursion by using a stack') {
 		while (@{$stack[-1]{nodes}} > 0) {
 			my $item = shift @{$stack[-1]{nodes}};
+
 			if (ref $item eq 'ARRAY') {
+				if (@{$item} >= 2) {
 
-				# this value is the next level of the tree
-				push @stack, {nodes => [@$item], results => []};
-			}
-			else {
-				my $value;
-
-				if (ref $item eq 'HASH') {
-					$value = Bitcoin::Crypto::Script::Tree::Leaf->new(
-						%{$item},
-						depth => scalar @stack,
-					);
+					# this value is the next level of the tree
+					push @stack, {nodes => [@$item], results => []};
 				}
-				elsif (blessed $item && $item->isa('Bitcoin::Crypto::Script::Tree::Leaf')) {
-					$value = $item->clone;
-					$value->set_depth(scalar @stack);
+				else {
+					unshift @{$stack[-1]{nodes}}, $item->[0];
 				}
 
-				Bitcoin::Crypto::Exception->raise(
-					'unknown tree leaf: not a hash, or a Bitcoin::Crypto::Script::Tree::Leaf instance'
-				) unless defined $value;
-
-				push @{$stack[-1]{results}}, $value;
+				next;
 			}
+
+			my $value;
+
+			if (ref $item eq 'HASH') {
+				$value = Bitcoin::Crypto::Script::Tree::Leaf->new(
+					%{$item},
+					depth => @stack - 1,
+				);
+			}
+			elsif (blessed $item && $item->isa('Bitcoin::Crypto::Script::Tree::Leaf')) {
+				$value = $item->clone;
+				$value->set_depth(@stack - 1);
+			}
+
+			Bitcoin::Crypto::Exception::ScriptTree->raise(
+				'unknown tree leaf: not a hash, or a Bitcoin::Crypto::Script::Tree::Leaf instance'
+			) unless defined $value;
+
+			push @{$stack[-1]{results}}, $value;
 		}
 
 		my @results = @{$stack[-1]{results}};
 		if (@results == 2) {
-
 			my @all_leaves;
 			foreach my $key (keys @results) {
 				my ($this_one, $other_one) = @results[$key, ($key + 1) % 2];
@@ -93,7 +99,7 @@ sub _traverse
 			$result = $results[0];
 		}
 		else {
-			Bitcoin::Crypto::Exception->raise(
+			Bitcoin::Crypto::Exception::ScriptTree->raise(
 				'invalid taproot script tree, not a binary tree'
 			);
 		}

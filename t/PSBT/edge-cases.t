@@ -151,5 +151,25 @@ subtest 'should refuse to combine less than two PSBTs' => sub {
 	like $ex, qr{need at least two PSBTs};
 };
 
+subtest 'should correctly handle trees with single leaf' => sub {
+	my $tree = btc_script_tree->new(
+		tree => [
+			{
+				script => btc_tapscript->new->add('OP_3'),
+				leaf_version => TAPSCRIPT_LEAF_VERSION,
+			}
+		]
+	);
+
+	my $field = Bitcoin::Crypto::PSBT::Field->new(
+		type => 'PSBT_OUT_TAP_TREE',
+		value => $tree,
+	);
+
+	my $tree_back = $field->value;
+	ok $tree != $tree_back, 'tree created anew ok';
+	is $tree_back->get_leaves->[0]->depth, 0, 'depth ok';
+};
+
 done_testing;
 

@@ -1,12 +1,17 @@
 Revision history for Perl extension Bitcoin::Crypto.
 
 {{$NEXT}}
+	[Improvements and behavior changes]
+	- script trees now remove intermediate structure arrays with length below 2
+	- script trees methods now always throw Exception::ScriptTree on error
+
 	[Fixes]
 	- fix script tree leaves possibly accumulating paths from multiple trees
 	- fix regular scripts being recognized as TAPSCRIPT_MULTISIG type scripts
 	- fix P2MS script builder incorrectly pushing bytes instead of numbers, which failed for some edge cases
 	- fix PSBT finalizer rejecting empty signatures in taproot script spends when PSBT_IN_SIGHASH_TYPE is present
 	- fix UNKNOWN_SEGWIT addresses of version 0 throwing an exception on get_address call
+	- fix script trees with a single leaf having an incorrect depth (1 instead of 0)
 
 4.006 Thu Dec 3, 2026
 	[Public interface changes]
