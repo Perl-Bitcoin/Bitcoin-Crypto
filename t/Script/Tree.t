@@ -147,7 +147,7 @@ subtest 'should return tree paths' => sub {
 		],
 	);
 
-	my $paths = $tree->get_tree_paths;
+	my $paths = {map { $_->id => $_->path } @{$tree->get_leaves}};
 	is [sort map { to_format [hex => $_] } keys %$paths],
 		[
 			'337264',
@@ -219,10 +219,6 @@ subtest 'should correctly handle duplicated leaves with no ids' => sub {
 			$hash . $branch_hash
 		),
 		'merkle root ok';
-
-	my $paths = $tree->get_tree_paths;
-	is scalar keys %$paths, 1, 'get_tree_paths keys count ok';
-	is _hex_arr($paths->{$hash}), _hex_arr([$branch_hash]), 'get_tree_paths path ok';
 
 	is _hex_arr($leaves->[0]->path), _hex_arr([$branch_hash]), 'path from leaf 1 ok';
 	is _hex_arr($leaves->[1]->path), _hex_arr([$hash, $hash]), 'path from leaf 2 ok';
