@@ -174,14 +174,26 @@ signature_for has_even_y => (
 );
 
 signature_for get_taproot_ext => (
-	head => [PositiveOrZeroInt],
-	positional => [
-		Dict [] | Dict [
-			script_tree => BitcoinScriptTree,
-			leaf_id => ByteStr,
-			codesep_pos => Optional [Maybe [PositiveOrZeroInt]],
-		],
-		{slurpy => !!1}
+	multiple => [
+		{
+			head => [IntRange [0, 0]],
+			named => [],
+			bless => !!0,
+		},
+		{
+			head => [IntRange [1, 1]],
+			named => [
+				script_tree => BitcoinScriptTree,
+				leaf_id => ByteStr,
+				codesep_pos => Optional [Maybe [PositiveOrZeroInt]],
+			],
+			bless => !!0,
+		},
+		{
+			head => [Int],
+			named => [],
+			bless => !!0,
+		},
 	],
 );
 

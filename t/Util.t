@@ -382,7 +382,7 @@ subtest 'testing get_taproot_ext' => sub {
 
 	my $expected_base = $tree->get_leaf([hex => 'deadbeef'])->hash . "\x00";
 
-	is get_taproot_ext(0), '', 'next_flag=0 ok';
+	is get_taproot_ext(0), '', 'ext_flag=0 ok';
 
 	is get_taproot_ext(
 		1,
@@ -397,7 +397,7 @@ subtest 'testing get_taproot_ext' => sub {
 		leaf_id => [hex => 'deadbeef'],
 		codesep_pos => 0,
 		),
-		$expected_base . pack('V', 0), 'zext_flag=1 ero codeseparator ok';
+		$expected_base . pack('V', 0), 'ext_flag=1 zero codeseparator ok';
 
 	is get_taproot_ext(
 		1,
@@ -405,7 +405,11 @@ subtest 'testing get_taproot_ext' => sub {
 		leaf_id => [hex => 'deadbeef'],
 		codesep_pos => 1,
 		),
-		$expected_base . pack('V', 1), 'oext_flag=1 ne codeseparator ok';
+		$expected_base . pack('V', 1), 'ext_flag=1 one codeseparator ok';
+
+	ok dies { get_taproot_ext(0, one => 2) }, 'bad arguments with flag 0 ok';
+	ok dies { get_taproot_ext(1) }, 'bad arguments with flag 1 ok';
+	ok dies { get_taproot_ext(2) }, 'bad arguments with flag 2 ok';
 };
 
 subtest 'testing unpack_array' => sub {
