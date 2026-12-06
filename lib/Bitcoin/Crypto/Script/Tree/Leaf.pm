@@ -83,9 +83,18 @@ sub dump
 	push @result, 'Tree leaf ' . to_format [hex => $self->id];
 	push @result, 'hash ' . to_format [hex => $self->hash]
 		unless $self->hash eq $self->id;
-	push @result, 'depth ' . $self->depth;
-	push @result, 'leaf version ' . $self->leaf_version;
-	push @result, 'script: ' . $self->script->dump;
+
+	if ($self->has_depth) {
+		push @result, 'depth ' . $self->depth;
+	}
+
+	if ($self->has_script) {
+		push @result, 'leaf version ' . $self->leaf_version;
+		push @result, 'script: ' . $self->script->dump;
+	}
+	else {
+		push @result, 'leaf is prehashed';
+	}
 
 	return join "\n", @result;
 }
