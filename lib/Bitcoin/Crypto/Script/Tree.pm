@@ -40,8 +40,6 @@ sub _traverse
 
 			if (ref $item eq 'ARRAY') {
 				if (@{$item} >= 2) {
-
-					# this value is the next level of the tree
 					push @stack, {nodes => [@$item], results => []};
 				}
 				else {
@@ -52,7 +50,6 @@ sub _traverse
 			}
 
 			my $value;
-
 			if (ref $item eq 'HASH') {
 				$value = Bitcoin::Crypto::Script::Tree::Leaf->new(
 					%{$item},
@@ -63,10 +60,11 @@ sub _traverse
 				$value = $item->clone;
 				$value->set_depth(@stack - 1);
 			}
-
-			Bitcoin::Crypto::Exception::ScriptTree->raise(
-				'unknown tree leaf: not a hash, or a Bitcoin::Crypto::Script::Tree::Leaf instance'
-			) unless defined $value;
+			else {
+				Bitcoin::Crypto::Exception::ScriptTree->raise(
+					'unknown tree leaf: not a hash, or a Bitcoin::Crypto::Script::Tree::Leaf instance'
+				);
+			}
 
 			push @{$stack[-1]{results}}, $value;
 		}
