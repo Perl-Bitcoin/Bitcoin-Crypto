@@ -92,12 +92,13 @@ subtest 'should check stack size after opcodes adding stack elements' => sub {
 	my @ops = qw(OP_2DUP OP_3DUP OP_2OVER OP_IFDUP OP_DEPTH OP_DUP OP_OVER OP_PICK OP_TUCK OP_SIZE);
 
 	foreach my $op (@ops) {
-		my $script = btc_script->new;
+		my $script = btc_script->new->add($op);
 
 		# NOTE: initial stack size is actually only checked in tapscript. Set
 		# this to max + 1, which allows us to test OP_PICK (which only adds an
 		# element after removing one)
-		ok dies { $script->run(("\x01") x (SCRIPT_MAX_STACK_ELEMENTS + 1)) }, "stack size checked ok for $op";
+		my $ex = dies { $script->run([("\x01") x (SCRIPT_MAX_STACK_ELEMENTS + 1)]) };
+		isa_ok $ex, ['Bitcoin::Crypto::Exception::ScriptRuntime'], "stack size checked ok for $op";
 	}
 };
 
