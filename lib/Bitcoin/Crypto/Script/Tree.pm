@@ -180,6 +180,8 @@ sub get_tree_paths
 {
 	my ($self) = @_;
 
+	carp 'get_tree_paths is deprecated - use get_leaves and their path attributes instead';
+
 	my $leaves = $self->get_leaves;
 	my %paths;
 	foreach my $leaf (@{$leaves}) {
