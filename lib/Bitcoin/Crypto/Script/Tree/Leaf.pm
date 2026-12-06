@@ -136,8 +136,9 @@ See L<Bitcoin::Crypto::Script::Tree> for tree usage details.
 
 I<Available in the constructor.>
 
-Optional integer tree depth for this leaf. Minimum depth is 1. If a leaf was
-created by a tree (during tree cache building), its depth is always present.
+Optional integer tree depth for this leaf. Depth must not be negative. If a
+leaf was created by a tree (during tree cache building), its depth is always
+present.
 
 I<predicate:> C<has_depth>
 

@@ -260,7 +260,7 @@ sub _finalize
 	}
 
 	# list all fields to remove, since according to BIP174, unknown fields
-	# should not be removed. Treat all propertiary fields as unknown.
+	# should not be removed. Treat all proprietary fields as unknown.
 	# this list is complete for BIPs 174. 370 and 371
 	state $to_remove = {
 		map { $_ => 1 }

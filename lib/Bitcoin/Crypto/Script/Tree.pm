@@ -361,7 +361,9 @@ Each leaf must be a hash with either a prehashed value under C<hash> key
 (bytestring or something which can be coerced into a bytestring) or a script to
 be hashed represented by keys C<leaf_version> (integer up to 255) and C<script>
 (an instance of L<Bitcoin::Crypto::Script> or something which can be coerced
-into it).
+into it). Optionally, leaves can be passed as constructed instances of
+L<Bitcoin::Crypto::Script::Tree::Leaf>, in which case they will be cloned
+during tree traversal.
 
 Example structure:
 

@@ -431,6 +431,8 @@ output types:
 
 =item * P2TR (pay to taproot, both key and script path spends)
 
+=item * TAPSCRIPT_MULTISIG (multisig using OP_CHECKSIGADD)
+
 =item * NULLDATA (provably unspendable outputs with OP_RETURN)
 
 =back

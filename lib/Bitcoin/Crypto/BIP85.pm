@@ -246,7 +246,7 @@ derivation path must be fully hardened, as specified in the BIP.
 
 Optional C<$length> is the desired length of the entropy B<in bytes>. If not
 provided, full C<64> bytes of entropy will be returned. If provided and less
-than C<64>, the entropy will be truncated to the derired length. If greater
+than C<64>, the entropy will be truncated to the desired length. If greater
 than C<64>, the C<DRNG> algorithm defined in BIP85 will be used to stretch the
 entropy to this size.
 

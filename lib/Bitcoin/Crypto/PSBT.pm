@@ -826,13 +826,10 @@ Signs the PSBT using C<$private_key>, which should be an instance of
 L<Bitcoin::Crypto::Key::Private>. Signing is done by searching all inputs of
 the PSBT and finding the ones which match the given key. For each input
 successfully signed, C<$signed_count> will be increased by 1. If the method
-returns 0, either no input matches the given private key, or all matching
-inputs were already signed.
+returns 0, either no input matches the given private key, some fields required
+for signing are missing, or all matching inputs were already signed.
 
-Bad state of the PSBT will result in an exception. This includes trying to sign
-a PSBT which was finalized previously or lacking fields required for signing.
-
-Automatic signing can currently sign P2PKH, P2SH(P2WKPH), P2WPKH and P2TR (key
+Automatic signing can currently sign P2PKH, P2SH(P2WPKH), P2WPKH and P2TR (key
 path) inputs. P2SH, P2SH(P2WSH) and P2WSH will only be signed if they contain a
 P2MS script inside them. P2TR (script path) will be signed if it contains a
 C<TAPSCRIPT_MULTISIG> script. Any other script will require manual signing.

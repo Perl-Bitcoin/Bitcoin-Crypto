@@ -24,7 +24,7 @@ sub bip44_get_derived_key_from_mnemonic
 	$extkey->set_network($network)
 		if defined $network;
 
-	# Construct a bip44-compilant derivation path
+	# Construct a bip44-compliant derivation path
 	my $bip44 = Bitcoin::Crypto::BIP44->new(
 		coin_type => $extkey,    # can be a key instance, a network instance or just an integer
 		account => $account,

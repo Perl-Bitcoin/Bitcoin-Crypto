@@ -220,6 +220,8 @@ Bitcoin::Crypto::Util - General Bitcoin utilities
 		to_format
 		pack_compactsize
 		unpack_compactsize
+		pack_array
+		unpack_array
 		hash160
 		hash256
 		merkle_root

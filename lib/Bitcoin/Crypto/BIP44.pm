@@ -139,7 +139,7 @@ Bitcoin::Crypto::BIP44 - BIP44 (multi-account hierarchy) implementation
 
 =head1 DESCRIPTION
 
-This class is a helper for constructing BIP44-compilant key derivation paths.
+This class is a helper for constructing BIP44-compliant key derivation paths.
 BIP44 describes the mechanism the HD (Hierarchical Deterministic) wallets use
 to decide derivation paths for coins. BIP49 and BIP84 are constructed the same
 way, but used for compat and segwit addresses respectively.
@@ -246,7 +246,7 @@ Returns class instance.
 
 	$path = $object->as_string()
 
-Stringifies the object as BIP44-compilant key derivation path. Can be used
+Stringifies the object as BIP44-compliant key derivation path. Can be used
 indirectly by just stringifying the object.
 
 =head3 get_derivation_path

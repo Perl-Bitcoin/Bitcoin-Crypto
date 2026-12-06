@@ -1093,12 +1093,16 @@ Advanced use only.
 
 =head3 fee
 
-	$fee = $object->fee()
+	$fee = $object->fee($require_value = !!0)
 
 Returns the fee - the difference between sum of input values and the sum of
-output values. The correct fee is always zero or positive integer, but can
+output values. The correct fee is always zero or positive integer, but can be
 negative for badly built / incomplete transactions, or undefined if the UTXOs
 were not registered.
+
+If C<$require_value> is passed as a true value, this function will always
+return a defined value, but raise an exception in cases where an undef would be
+returned.
 
 =head3 fee_rate
 
@@ -1198,9 +1202,9 @@ as opposed to default set of flags which only validates the consensus layer
 
 	$bool = $object->is_coinbase()
 
-Returns true if this transaction is coinbase: its first input has an empty
-previous transaction hash. Does not check any further - actual validation of
-coinbase is done in L</verify>.
+Returns true if this transaction is coinbase: its first and only input points
+to a NULL_UTXO. Does not check any further - actual validation of coinbase is
+done in L</verify>.
 
 =head3 sign
 

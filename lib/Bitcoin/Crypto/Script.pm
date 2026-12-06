@@ -717,7 +717,7 @@ The exception is the C<NULLDATA> script, for which this method returns data
 inside double quotes, for example C<"some data">.
 
 Currently handles script of types C<P2PKH>, C<P2SH>, C<P2WPKH>, C<P2WSH>,
-C<P2TR>, C<NULLDATA>.
+C<P2TR>, C<NULLDATA>, C<UNKNOWN_SEGWIT>.
 
 =head3 get_raw_address
 
@@ -748,7 +748,7 @@ and L</assert_valid>.
 
 	$bool = $object->has_errors()
 
-Returns a true value if the script is syntax is invalid - has pushes past end
+Returns a true value if the script syntax is invalid - has pushes past end
 of the script, opcode errors like unclosed OP_IFs, or opcodes that make it
 invalid on compilation like OP_VERIF.
 

@@ -365,7 +365,7 @@ sub unpack_array
 	}
 
 	Bitcoin::Crypto::Exception->raise(
-		'array data is corruputed'
+		'array data is corrupted'
 	) if !$partial && $pos != length $serialized;
 
 	$$pos_ref = $pos
