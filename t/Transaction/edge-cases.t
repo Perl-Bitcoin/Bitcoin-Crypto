@@ -3,6 +3,7 @@ use Crypt::Digest::SHA256 qw(sha256);
 use Bitcoin::Crypto qw(btc_script btc_transaction btc_prv btc_utxo);
 use Bitcoin::Crypto::Util qw(to_format);
 use Bitcoin::Crypto::Constants qw(:sighash);
+use Bitcoin::Crypto::Transaction::Input;
 
 use lib 't/lib';
 use TransactionStore;
@@ -376,6 +377,17 @@ subtest 'taproot signer should dump without error at the end of the script' => s
 
 	$signer->add_signature($prv);
 	ok lives { $signer->dump }, 'dumping survives ok';
+};
+
+subtest 'should die with a proper error when deserializing input with cutoff sequence' => sub {
+	my $prev_hash = "\x01" x 32;
+	my $prev_input = "\x00" x 4;
+	my $input = "$prev_hash$prev_input\x00\x01";
+
+	my $pos = 0;
+	isa_ok dies { Bitcoin::Crypto::Transaction::Input->from_serialized($input, pos => \$pos) },
+		['Bitcoin::Crypto::Exception::Transaction'],
+		'input deserialization error ok';
 };
 
 done_testing;

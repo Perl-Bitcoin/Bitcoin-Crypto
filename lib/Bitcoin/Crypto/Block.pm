@@ -193,7 +193,7 @@ sub from_serialized
 
 	Bitcoin::Crypto::Exception::Block->raise(
 		'serialized block data too short for header'
-	) if length($serialized) < 80;
+	) if $pos + 80 > length $serialized;
 
 	# Parse block header (80 bytes)
 	my ($version, $prev_block_hash, $merkle_root, $timestamp, $bits, $nonce)

@@ -204,7 +204,7 @@ sub from_serialized
 
 	Bitcoin::Crypto::Exception::Transaction->raise(
 		'cannot deserialize transaction: no data in stream'
-	) if length $serialized < $pos + 6;
+	) if $pos + 6 > length $serialized;
 
 	my ($version, $witness_flag) = unpack "\@$pos Vn", $serialized;
 	$pos += 6;
@@ -236,6 +236,10 @@ sub from_serialized
 			$input->set_serialized_witness($serialized, pos => \$pos);
 		}
 	}
+
+	Bitcoin::Crypto::Exception::Transaction->raise(
+		'cannot deserialize transaction: locktime data is corrupted'
+	) if $pos + 4 > length $serialized;
 
 	my $locktime = unpack "\@$pos V", $serialized;
 	$pos += 4;

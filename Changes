@@ -5,6 +5,7 @@ Revision history for Perl extension Bitcoin::Crypto.
 	- script trees now remove intermediate structure arrays with length below 2
 	- script trees methods now always throw Exception::ScriptTree on error
 	- get_taproot_address now disallows the tree argument on keys which were tweaked already (marked taproot_output)
+	- improve error detection when deserializing data for transactions and blocks
 
 	[Fixes]
 	- fix script tree leaves possibly accumulating paths from multiple trees

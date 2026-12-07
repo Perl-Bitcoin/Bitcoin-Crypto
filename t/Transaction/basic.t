@@ -49,15 +49,22 @@ subtest 'should serialize transactions' => sub {
 
 subtest 'should fail to deserialize transactions when there is not enough data in the buffer' => sub {
 	my $ex;
+	my $pos;
 
 	$ex = dies { btc_transaction->from_serialized('abcde'); };
 	isa_ok $ex, 'Bitcoin::Crypto::Exception::Transaction';
 	like $ex, qr{no data in stream}, 'message ok';
 
-	my $pos = 2;
+	$pos = 2;
 	$ex = dies { btc_transaction->from_serialized('xxabcde', pos => \$pos); };
 	isa_ok $ex, 'Bitcoin::Crypto::Exception::Transaction';
 	like $ex, qr{no data in stream}, 'message ok';
+
+	my $serialized_tx = substr $tx->to_serialized, 0, -2;
+	$pos = 0;
+	$ex = dies { btc_transaction->from_serialized($serialized_tx, pos => \$pos); };
+	isa_ok $ex, 'Bitcoin::Crypto::Exception::Transaction';
+	like $ex, qr{locktime data is corrupted}, 'message ok';
 };
 
 subtest 'should deserialize transactions' => sub {
