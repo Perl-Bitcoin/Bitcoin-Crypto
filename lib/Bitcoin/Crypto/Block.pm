@@ -374,22 +374,29 @@ sub dump
 {
 	my ($self) = @_;
 
+	my $transactions = $self->transactions;
+	my $full_block = @{$transactions} > 0;
+
+	my $hash_str = $full_block ? to_format [hex => $self->get_hash] : 'unknown';
 	my $height_str = $self->has_height ? $self->height : 'unknown';
+	my $prev_str = $self->has_prev_block_hash ? to_format [hex => $self->prev_block_hash] : 'unknown';
+	my $merkle_root_str = $full_block ? to_format [hex => $self->merkle_root] : 'unknown';
+	my $size_str = $full_block ? $self->size . ' bytes, ' . $self->weight . ' WU' : 'unknown';
 
 	my @result;
-	push @result, 'Block ' . to_format [hex => $self->get_hash];
+	push @result, 'Block ' . $hash_str;
 	push @result, 'height: ' . $height_str;
 	push @result, 'version: ' . $self->version;
-	push @result, 'previous: ' . to_format [hex => $self->prev_block_hash];
-	push @result, 'merkle root: ' . to_format [hex => $self->merkle_root];
+	push @result, 'previous: ' . $prev_str;
+	push @result, 'merkle root: ' . $merkle_root_str;
 	push @result, 'timestamp: ' . $self->timestamp . ' (' . scalar(localtime($self->timestamp)) . ')';
 	push @result, 'bits: 0x' . sprintf('%08x', $self->bits);
 	push @result, 'nonce: ' . $self->nonce;
-	push @result, 'size: ' . $self->size . ' bytes, ' . $self->weight . ' WU';
+	push @result, 'size: ' . $size_str;
 	push @result, '';
 
-	push @result, @{$self->transactions} . ' transactions:';
-	foreach my $tx (@{$self->transactions}) {
+	push @result, @{$transactions} . ' transactions:';
+	foreach my $tx (@{$transactions}) {
 		push @result, $tx->dump;
 		push @result, '';
 	}

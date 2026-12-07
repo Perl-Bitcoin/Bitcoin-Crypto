@@ -16,6 +16,7 @@ Revision history for Perl extension Bitcoin::Crypto.
 	- fix script trees with a single leaf having an incorrect depth (1 instead of 0)
 	- fix error on dumping script trees with prehashed leaves
 	- fix error on dumping taproot signer state after all sigops were exhausted
+	- fix error on dumping blocks without transaction data
 
 4.006 Thu Dec 3, 2026
 	[Public interface changes]

@@ -202,5 +202,11 @@ subtest 'should die with proper error when the bigger stream is corrupted' => su
 		'second block deserialized with proper error';
 };
 
+subtest 'should dump an empty block without errors' => sub {
+	my $block = btc_block->new;
+
+	ok lives { $block->dump }, 'dumping ok';
+};
+
 done_testing();
 
