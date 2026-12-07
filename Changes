@@ -14,6 +14,7 @@ Revision history for Perl extension Bitcoin::Crypto.
 	- fix UNKNOWN_SEGWIT addresses of version 0 throwing an exception on get_address call
 	- fix script trees with a single leaf having an incorrect depth (1 instead of 0)
 	- fix error on dumping script trees with prehashed leaves
+	- fix error on dumping taproot signer state after all sigops were exhausted
 
 4.006 Thu Dec 3, 2026
 	[Public interface changes]

@@ -354,5 +354,29 @@ subtest 'setting rbf on transaction should refresh digest' => sub {
 	ok $tx->get_digest_object(signing_index => 0) != $digest1, 'digest object refreshed ok';
 };
 
+subtest 'taproot signer should dump without error at the end of the script' => sub {
+	$tx = btc_transaction->new;
+	$tx->add_input(
+		utxo => btc_utxo->new(
+			txid => "\x01" x 32,
+			output_index => 0,
+			output => {
+				locking_script => [address => $prv->get_public_key->get_taproot_address],
+				value => 1000,
+			},
+		),
+	);
+
+	$tx->add_output(
+		value => 1000,
+		locking_script => [NULLDATA => 'rbf'],
+	);
+
+	my $signer = $tx->sign(signing_index => 0);
+
+	$signer->add_signature($prv);
+	ok lives { $signer->dump }, 'dumping survives ok';
+};
+
 done_testing;
 

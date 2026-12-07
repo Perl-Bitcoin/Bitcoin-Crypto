@@ -96,9 +96,9 @@ sub _get_taproot_ext
 
 sub _find_next_sigop
 {
-	my ($self) = @_;
+	my ($self, $error) = @_;
 
-	my $runner = $self->SUPER::_find_next_sigop;
+	my $runner = $self->SUPER::_find_next_sigop($error);
 
 	# set some budget to avoid failure
 	$runner->transaction->set_sigop_budget(0);
