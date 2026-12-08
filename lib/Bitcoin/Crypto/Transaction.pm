@@ -646,7 +646,7 @@ sub verify_script
 	Bitcoin::Crypto::Exception::TransactionScript->trap_into(
 		sub {
 			die_no_trace 'witness in non-witness input'
-				if $input->has_witness && !$input->is_segwit;
+				if $input->has_witness && $flags->segwit && !$input->is_segwit;
 
 			my $scripts_run = $self->$procedure($input, $script_runner);
 

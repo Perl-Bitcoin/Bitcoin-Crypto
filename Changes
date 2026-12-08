@@ -25,6 +25,7 @@ Revision history for Perl extension Bitcoin::Crypto.
 	- fix error on dumping blocks without transaction data
 	- initial stack argument to Runner's start and execute methods is now shallow-cloned (as documented)
 	- clean_stack rule is now only checked once after each transaction input
+	- fix unexpected input witness not being ignored with no segwit flag
 
 4.006 Thu Dec 3, 2026
 	[Public interface changes]
