@@ -301,7 +301,7 @@ failure, unless the signature is empty.
 =head3 clean_stack
 
 Requires script stack to have exactly one element at the end of execution to
-consider the execution successful.
+consider the transaction valid.
 
 =head3 const_script
 

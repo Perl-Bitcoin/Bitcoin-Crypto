@@ -1,11 +1,17 @@
 Revision history for Perl extension Bitcoin::Crypto.
 
 {{$NEXT}}
+	[Public interface changes]
+	- Bitcoin::Crypto::Script::Runner
+		- added clear_stack method
+		- added check_state method
+
 	[Improvements and behavior changes]
 	- script trees now remove intermediate structure arrays with length below 2
 	- script trees methods now always throw Exception::ScriptTree on error
 	- get_taproot_address now disallows the tree argument on keys which were tweaked already (marked taproot_output)
 	- improve error detection when deserializing data for transactions and blocks
+	- Runner's success method no longer checks clean_stack rule - use new check_state method
 
 	[Fixes]
 	- fix script tree leaves possibly accumulating paths from multiple trees
@@ -17,6 +23,8 @@ Revision history for Perl extension Bitcoin::Crypto.
 	- fix error on dumping script trees with prehashed leaves
 	- fix error on dumping taproot signer state after all sigops were exhausted
 	- fix error on dumping blocks without transaction data
+	- initial stack argument to Runner's start and execute methods is now shallow-cloned (as documented)
+	- clean_stack rule is now only checked once after each transaction input
 
 4.006 Thu Dec 3, 2026
 	[Public interface changes]

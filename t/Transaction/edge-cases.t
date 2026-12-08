@@ -330,7 +330,7 @@ subtest 'should automatically enfore cleanstack rule on P2SH nested in P2WSH' =>
 
 	my $ex = dies { $tx->verify };
 	isa_ok $ex, 'Bitcoin::Crypto::Exception::TransactionScript';
-	like $ex, qr{\Qsegwit redeem script: execution yielded failure\E}, 'fail reason ok';
+	like $ex, qr{\Qinvalid state after execution\E}, 'fail reason ok';
 };
 
 subtest 'setting rbf on transaction should refresh digest' => sub {

@@ -450,32 +450,25 @@ sub _verify_script_default
 	# execute input to get initial stack
 	$script_runner->execute($input->signature_script);
 	my @stack = @{$script_runner->stack};
-	my @locking_stack;
-	my $redeem_script;
-
-	if ($is_p2sh) {
-		$redeem_script = pop @stack;
-		@locking_stack = ($redeem_script)
-			if defined $redeem_script;
-	}
-	else {
-		@locking_stack = @stack;
-	}
 
 	# execute previous output
 	Bitcoin::Crypto::Exception::TransactionScript->trap_into(
 		sub {
-			$script_runner->execute($locking_script, \@locking_stack);
+			$script_runner->execute($locking_script, \@stack);
 			die_no_trace 'execution yielded failure'
 				unless $script_runner->success;
 		},
 		'locking script'
 	);
 
-	if (defined $redeem_script) {
-		$redeem_script = btc_script->from_serialized($redeem_script);
+	if ($is_p2sh) {
+		my $redeem_script = btc_script->from_serialized(pop @stack);
 
 		if ($script_runner->flags->segwit && $redeem_script->is_native_segwit) {
+			Bitcoin::Crypto::Exception::TransactionScript->raise(
+				'bad compat segwit script'
+			) if @stack;
+
 			$self->_verify_script_segwit($input, $script_runner, $redeem_script);
 		}
 		else {
@@ -489,6 +482,8 @@ sub _verify_script_default
 			);
 		}
 	}
+
+	return !!1;
 }
 
 sub _verify_script_segwit
@@ -500,20 +495,17 @@ sub _verify_script_segwit
 
 	# use shallow copy of witness as initial stack
 	my @stack = @{$input->witness // []};
-	my $redeem_script;
-	my @locking_stack;
+	my $is_p2sh;
 
 	my $locking_script = $compat_script // $input->utxo->output->locking_script;
 	my $hash = substr $locking_script->to_serialized, 2;
 	my $actual_locking_script;
 	if ($locking_script->type eq 'P2WPKH') {
 		$actual_locking_script = Bitcoin::Crypto::Script::Common->new(PKH => $hash);
-		@locking_stack = @stack;
 	}
 	elsif ($locking_script->type eq 'P2WSH') {
 		$actual_locking_script = Bitcoin::Crypto::Script::Common->new(WSH => $hash);
-		$redeem_script = pop @stack;
-		@locking_stack = ($redeem_script) if defined $redeem_script;
+		$is_p2sh = !!1;
 	}
 	else {
 		# not a known segwit version 0 output
@@ -526,7 +518,7 @@ sub _verify_script_segwit
 	# execute locking script
 	Bitcoin::Crypto::Exception::TransactionScript->trap_into(
 		sub {
-			$script_runner->execute($actual_locking_script, \@locking_stack);
+			$script_runner->execute($actual_locking_script, \@stack);
 			die_no_trace 'execution yielded failure'
 				unless $script_runner->success;
 		},
@@ -534,8 +526,8 @@ sub _verify_script_segwit
 	);
 
 	# execute redeem script
-	if (defined $redeem_script) {
-		$redeem_script = btc_script->from_serialized($redeem_script);
+	if ($is_p2sh) {
+		my $redeem_script = btc_script->from_serialized(pop @stack);
 
 		Bitcoin::Crypto::Exception::TransactionScript->trap_into(
 			sub {
@@ -546,6 +538,8 @@ sub _verify_script_segwit
 			'segwit redeem script'
 		);
 	}
+
+	return !!1;
 }
 
 sub _verify_script_taproot
@@ -620,6 +614,8 @@ sub _verify_script_taproot
 		},
 		'taproot script'
 	) if $run_script;
+
+	return $run_script;
 }
 
 sub verify_script
@@ -630,27 +626,32 @@ sub verify_script
 	# input has already been checked.
 	local $Bitcoin::Crypto::Types::CHECK_BYTESTRINGS = !!0;
 
+	$script_runner->clear_stack;
 	$script_runner->transaction->_clear;
 	$script_runner->transaction->set_input_index($input_index);
 
 	my $input = $self->inputs->[$input_index];
-	my $utxo = $input->utxo;
+	my $utxo_script = $input->utxo->output->locking_script;
+	my $flags = $script_runner->flags;
 
 	# run bitcoin script
 	my $procedure = '_verify_script_default';
-	if ($script_runner->flags->taproot && $utxo->output->locking_script->is_taproot) {
+	if ($flags->taproot && $utxo_script->is_taproot) {
 		$procedure = '_verify_script_taproot';
 	}
-	elsif ($script_runner->flags->segwit && $utxo->output->locking_script->is_native_segwit) {
+	elsif ($flags->segwit && $utxo_script->is_native_segwit) {
 		$procedure = '_verify_script_segwit';
 	}
 
 	Bitcoin::Crypto::Exception::TransactionScript->trap_into(
 		sub {
 			die_no_trace 'witness in non-witness input'
-				if !$input->is_segwit && $input->has_witness;
+				if $input->has_witness && !$input->is_segwit;
 
-			$self->$procedure($input, $script_runner);
+			my $scripts_run = $self->$procedure($input, $script_runner);
+
+			die_no_trace 'invalid state after execution'
+				if $scripts_run && !$script_runner->check_state;
 		},
 		"transaction input $input_index verification has failed"
 	);

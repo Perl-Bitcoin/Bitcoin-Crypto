@@ -42,6 +42,8 @@ has param 'flags' => (
 has field 'stack' => (
 	isa => ArrayRef [ByteStr],
 	writer => -hidden,
+	lazy => sub { [] },
+	clearer => 1,
 );
 
 has field 'alt_stack' => (
@@ -310,7 +312,8 @@ sub start
 				die_no_trace 'maximum initial stack element size exceeded'
 					if any { length $_ > SCRIPT_MAX_ELEMENT_SIZE } @$initial_stack;
 
-				$self->_set_stack($initial_stack);
+				# shallow-clone the stack
+				$self->_set_stack([@{$initial_stack}]);
 			}
 		);
 	}
@@ -420,21 +423,30 @@ sub success
 	return !!0 if $self->pos != @{$self->operations};
 
 	my $stack = $self->stack;
-	return !!0 if !$stack;
 	return !!0 if !defined $stack->[-1];
 	return !!0 if !$self->to_bool($stack->[-1]);
+
+	return !!1;
+}
+
+sub check_state
+{
+	my ($self) = @_;
+
+	return !!0 unless $self->success;
 
 	# NOTE: clean_stack rule does not check altstack, because altstack can only
 	# be manipulated by the script itself, so there is no chance for witness
 	# malleability
-	if (@$stack > 1) {
-		return !!0 if
+
+	my $not_clean = @{$self->stack} > 1
+		&& (
 			$self->is_tapscript
 			|| ($self->has_transaction && $self->transaction->is_segwit)
-			|| $self->flags->clean_stack;
-	}
+			|| $self->flags->clean_stack
+		);
 
-	return !!1;
+	return !$not_clean;
 }
 
 sub is_tapscript
@@ -469,7 +481,7 @@ Bitcoin::Crypto::Script::Runner - Bitcoin Script runner
 		print Dumper($runner->stack);
 	}
 
-	print 'FAILURE' unless $runner->success;
+	print 'FAILURE' unless $runner->check_state;
 	print 'resulting stack: ';
 	print Dumper($runner->stack);
 
@@ -525,6 +537,8 @@ Each item on the stack is a byte string. Use L</to_int> and L</to_bool> to
 transform it into an integer or boolean value in the same fashion bitcoin
 script interpreter does it.
 
+I<clearer:> C<clear_stack>
+
 =head3 alt_stack
 
 B<Not assignable in the constructor>
@@ -564,7 +578,7 @@ Returns class instance.
 
 =head3 execute
 
-	$object = $object->execute($script, \@initial_stack = [])
+	$object = $object->execute($script, $initial_stack = [])
 
 Executes the script in one go. Returns runner instance (for chaining).
 
@@ -583,7 +597,7 @@ If errors occur, an exception will be thrown.
 
 =head3 start
 
-	$object = $object->start($script, \@initial_stack = [])
+	$object = $object->start($script, $initial_stack = [])
 
 Same as L</execute>, but only sets initial runner state and does not actually
 execute any script opcodes. L</step> must be called to continue the execution.
@@ -644,7 +658,21 @@ Only removes the part up to the last executed C<OP_CODESEPARATOR>.
 
 	$boolean = $object->success()
 
-Returns a boolean indicating whether the script execution was successful.
+Returns a boolean indicating whether the script execution was successful. This
+is checked by inspecting the top value on the stack (without popping it) in
+boolean context.
+
+=head3 check_state
+
+	$boolean = $object->check_state()
+
+Returns a boolean indicating whether the runner is in correct state after the
+scripts were run. Currently it only checks L</success> and whether
+L<Bitcoin::Crypto::Transaction::Flags/clean_stack> rule is satisfied, but more
+similar checks may be added in the future.
+
+If multiple scripts are run in single verification context, it should be called
+only once after the last script is run.
 
 =head3 is_tapscript
 
