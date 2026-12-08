@@ -67,20 +67,20 @@ foreach my $case_ind (0 .. $#actual_data)
 			$amount = int(pop(@witness) * UNITS_PER_COIN);
 
 			if ($taproot) {
-				my $block = pop @witness;
-				die 'bad taproot case (no control block)' unless $block eq '#CONTROLBLOCK#';
+				my $script_spend = $witness[-1] eq '#CONTROLBLOCK#';
 
-				$tapscript = pop @witness;
-				die 'bad taproot case (no script)' unless $tapscript =~ s/^#SCRIPT#//;
-				$tapscript = script_from_readable($tapscript, -tapscript);
+				if ($script_spend) {
+					pop @witness;
+					$tapscript = pop @witness;
+					die 'bad taproot case (no script)' unless $tapscript =~ s/^#SCRIPT#//;
+					$tapscript = script_from_readable($tapscript, -tapscript);
+				}
 			}
 
 			@witness = map { pack 'H*', $_ } @witness;
 		}
 
-		if ($taproot) {
-			die 'bad taproot case (no script)' unless $tapscript;
-
+		if ($tapscript) {
 			my $tree = btc_script_tree->new(
 				tree => [
 					{
