@@ -26,6 +26,7 @@ Revision history for Perl extension Bitcoin::Crypto.
 	- initial stack argument to Runner's start and execute methods is now shallow-cloned (as documented)
 	- clean_stack rule is now only checked once after each transaction input
 	- fix unexpected input witness not being ignored with no segwit flag
+	- fix OP_CODESEPARATOR not failing script execution under const_script when unexecuted or no signature-checking OP is present
 
 4.006 Thu Dec 3, 2026
 	[Public interface changes]

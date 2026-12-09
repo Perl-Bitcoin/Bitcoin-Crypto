@@ -272,6 +272,7 @@ signature_for start => (
 sub start
 {
 	my ($self, $script, $initial_stack) = @_;
+	my $flags = $self->flags;
 
 	$self->set_script($script);
 	$self->_set_alt_stack([]);
@@ -284,7 +285,7 @@ sub start
 
 	Bitcoin::Crypto::Exception::ScriptRuntime->raise(
 		'cannot run tapscript without taproot flag'
-	) if $is_tapscript && !$self->flags->taproot;
+	) if $is_tapscript && !$flags->taproot;
 
 	# set and increment opcode count. Incrementing is checking for too many
 	# opcodes (SCRIPT_MAX_OPCODES)
@@ -295,12 +296,19 @@ sub start
 	if (!$compiler->unconditionally_valid) {
 		Bitcoin::Crypto::Exception::ScriptRuntime->trap_into(
 			sub {
+				my $tx = $self->transaction;
+				my $ops = $self->operations;
+
 				die_no_trace 'script size exceeded'
 					if !$is_tapscript
 					&& length $script->to_serialized > SCRIPT_MAX_SIZE;
 
 				die_no_trace 'maximum stack element size exceeded'
-					if any { $_->[0]->pushop && length $_->[2] > SCRIPT_MAX_ELEMENT_SIZE } @{$self->operations};
+					if any { $_->[0]->pushop && length $_->[2] > SCRIPT_MAX_ELEMENT_SIZE } @{$ops};
+
+				die_no_trace 'script is not constant'
+					if $tx && $flags->const_script && !$tx->is_segwit
+					&& any { $_->[0]->name eq 'OP_CODESEPARATOR' } @{$ops};
 			}
 		);
 
@@ -410,7 +418,7 @@ sub _subscript_segwit
 sub subscript
 {
 	goto \&_subscript_segwit
-		if $_[0]->transaction->this_input->is_segwit;
+		if $_[0]->transaction->is_segwit;
 
 	goto \&_subscript_legacy;
 }
