@@ -83,6 +83,9 @@ sub _OP_CHECKSIG
 		}
 
 		if (!$known_pubkey_type) {
+			$runner->_script_error('upgradeable pubkey encountered')
+				if $runner->flags->illegal_upgradeable_pubkey;
+
 			push @$stack, $runner->from_bool(!!1);
 			return;
 		}

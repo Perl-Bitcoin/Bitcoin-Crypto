@@ -2,9 +2,13 @@ Revision history for Perl extension Bitcoin::Crypto.
 
 {{$NEXT}}
 	[Public interface changes]
-	- Bitcoin::Crypto::Script::Runner
+	- Bitcoin::Crypto::Script::Runner:
 		- added clear_stack method
 		- added check_state method
+	- Bitcoin::Crypto::Transaction::Flags:
+		- added illegal_upgradeable_taproot flag
+		- added illegal_op_success flag
+		- added illegal_upgradeable_pubkey flag
 
 	[Improvements and behavior changes]
 	- script trees now remove intermediate structure arrays with length below 2

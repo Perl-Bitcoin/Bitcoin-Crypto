@@ -124,6 +124,24 @@ has param 'illegal_upgradeable_nops' => (
 	writer => 1,
 );
 
+has param 'illegal_upgradeable_taproot' => (
+	coerce => Bool,
+	default => !!0,
+	writer => 1,
+);
+
+has param 'illegal_op_success' => (
+	coerce => Bool,
+	default => !!0,
+	writer => 1,
+);
+
+has param 'illegal_upgradeable_pubkey' => (
+	coerce => Bool,
+	default => !!0,
+	writer => 1,
+);
+
 sub new_empty
 {
 	my ($self, %args) = @_;
@@ -156,6 +174,9 @@ sub new_full
 		const_script => !!1,
 		known_witness => !!1,
 		illegal_upgradeable_nops => !!1,
+		illegal_upgradeable_taproot => !!1,
+		illegal_op_success => !!1,
+		illegal_upgradeable_pubkey => !!1,
 		%args,
 	);
 }
@@ -316,6 +337,18 @@ Witness program is encountered.
 =head3 illegal_upgradeable_nops
 
 Disallows the use of C<OP_NOPX> opcodes (but not C<OP_NOP>).
+
+=head3 illegal_upgradeable_taproot
+
+Disallows the use of unknown taproot leaf versions.
+
+=head3 illegal_op_success
+
+Disallows the use of all C<OP_SUCCESSX> opcodes in tapscript.
+
+=head3 illegal_upgradeable_pubkey
+
+Disallows the use of public keys of unknown length in tapscripts.
 
 =head2 Methods
 

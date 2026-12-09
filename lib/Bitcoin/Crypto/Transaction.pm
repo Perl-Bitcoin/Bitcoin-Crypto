@@ -577,11 +577,13 @@ sub _verify_script_taproot
 			$script_runner->transaction->set_taproot_ext_flag(1);
 		}
 		else {
-			$script = btc_script->from_serialized($raw_script);
+			die_no_trace 'upgradeable taproot leaf version encountered'
+				if $script_runner->flags->illegal_upgradeable_taproot;
 
 			# future compatibility - script must succeed
 			# https://github.com/bitcoin/bips/blob/master/bip-0341.mediawiki#cite_note-12
 			$run_script = !!0;
+			$script = btc_script->from_serialized($raw_script);
 		}
 
 		my $tree = btc_script_tree->from_path(

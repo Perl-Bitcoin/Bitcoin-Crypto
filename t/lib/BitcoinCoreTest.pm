@@ -49,6 +49,9 @@ sub get_flags
 		DISCOURAGE_UPGRADABLE_WITNESS_PROGRAM => 'known_witness',
 		WITNESS_PUBKEYTYPE => 'compressed_pubkeys',
 		DISCOURAGE_UPGRADABLE_NOPS => 'illegal_upgradeable_nops',
+		SCRIPT_VERIFY_DISCOURAGE_UPGRADABLE_TAPROOT_VERSION => 'illegal_upgradeable_taproot',
+		SCRIPT_VERIFY_DISCOURAGE_OP_SUCCESS => 'illegal_op_success',
+		SCRIPT_VERIFY_DISCOURAGE_UPGRADABLE_PUBKEYTYPE => 'illegal_upgradeable_pubkey',
 	};
 
 	my %flags = map { $core_to_perl->{$_} => !$reverse }

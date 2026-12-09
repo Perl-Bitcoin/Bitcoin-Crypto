@@ -325,6 +325,14 @@ sub start
 			}
 		);
 	}
+	else {
+		# NOTE: if there are more mechanisms to make script
+		# unconditionally_valid in the future than OP_SUCCESS, this
+		# will require changing
+		Bitcoin::Crypto::Exception::ScriptRuntime->raise(
+			'OP_SUCCESS encountered'
+		) if $flags->illegal_op_success;
+	}
 
 	return $self;
 }
