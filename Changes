@@ -6,6 +6,7 @@ Revision history for Perl extension Bitcoin::Crypto.
 		- added clear_stack method
 		- added check_state method
 	- Bitcoin::Crypto::Transaction::Flags:
+		- added locktime_sequence flag
 		- added illegal_upgradeable_taproot flag
 		- added illegal_op_success flag
 		- added illegal_upgradeable_pubkey flag

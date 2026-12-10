@@ -1,5 +1,5 @@
 use Test2::V0;
-use Bitcoin::Crypto qw(btc_prv btc_transaction btc_script btc_script_tree btc_tapscript btc_utxo);
+use Bitcoin::Crypto qw(btc_prv btc_transaction btc_script btc_script_tree btc_tapscript btc_utxo btc_block);
 use Bitcoin::Crypto::Transaction::Flags;
 use Bitcoin::Crypto::Constants qw(:sighash :script);
 
@@ -123,6 +123,19 @@ subtest 'checking checksequenceverify' => sub {
 		btc_script->new
 			->push_number(-1),
 	);
+
+	ok dies { $tx->verify }, 'checking with all flags ok';
+	ok lives { $tx->verify(flags => $flags) }, 'checking with disabled checksequenceverify ok';
+};
+
+subtest 'checking locktime_sequence' => sub {
+	my $flags = Bitcoin::Crypto::Transaction::Flags->new(locktime_sequence => !!0);
+	my $block = btc_block->new(height => 600000);
+	my $prev_block = btc_block->new(height => 599990);
+	my $tx = build_tx(btc_script->new->add('OP_1'), undef, undef, $prev_block);
+
+	$tx->set_block($block);
+	$tx->inputs->[0]->set_sequence_no(100);
 
 	ok dies { $tx->verify }, 'checking with all flags ok';
 	ok lives { $tx->verify(flags => $flags) }, 'checking with disabled checksequenceverify ok';
@@ -456,18 +469,19 @@ done_testing;
 
 sub build_tx
 {
-	my ($locking, $signature, $witness) = @_;
+	my ($locking, $signature, $witness, $utxo_block) = @_;
 
 	my $utxo = btc_utxo->new(
 		txid => "\x01" x 32,
 		output_index => 0,
+		($utxo_block ? (block => $utxo_block) : ()),
 		output => {
 			locking_script => $locking,
 			value => 500,
 		}
 	);
 
-	my $tx = btc_transaction->new;
+	my $tx = btc_transaction->new(version => 2);
 
 	$tx->add_input(
 		utxo => $utxo,

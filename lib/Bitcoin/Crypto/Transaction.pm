@@ -700,6 +700,33 @@ signature_for verify => (
 	bless => !!0,
 );
 
+sub _verify_relative_locktime
+{
+	my ($self, $input, $block) = @_;
+	return unless $self->version >= 2 && !($input->sequence_no & (1 << 31));
+
+	my $sequence = $input->sequence_no;
+	my $utxo = $input->utxo;
+	my $time_based = $sequence & (1 << 22);
+	my $relative_locktime = $sequence & 0x0000ffff;
+	my $has_block = defined $block && ($time_based || $block->has_height);
+	my $has_utxo_block = $utxo->has_block && ($time_based || $utxo->block->has_height);
+
+	if ($has_block && $has_utxo_block) {
+		my $utxo_block = $utxo->block;
+		my $now = $time_based ? $block->median_time_past : $block->height;
+		my $then = $time_based ? $utxo_block->median_time_past : $utxo_block->height;
+		$relative_locktime <<= 9 if $time_based;
+
+		Bitcoin::Crypto::Exception::Transaction->raise(
+			'relative locktime was not satisfied'
+		) if $now < $then + $relative_locktime;
+	}
+	else {
+		carp 'trying to verify relative locktime but block or utxo block was not set';
+	}
+}
+
 sub verify
 {
 	my ($self, $args) = @_;
@@ -767,28 +794,8 @@ sub verify
 		$self->verify_script($input_index, $script_runner);
 
 		# check sequence (BIP 68)
-		if ($self->version >= 2 && !($inputs->[$input_index]->sequence_no & (1 << 31))) {
-			my $sequence = $inputs->[$input_index]->sequence_no;
-			my $utxo = $inputs->[$input_index]->utxo;
-			my $time_based = $sequence & (1 << 22);
-			my $relative_locktime = $sequence & 0x0000ffff;
-			my $has_block = defined $block && ($time_based || $block->has_height);
-			my $has_utxo_block = $utxo->has_block && ($time_based || $utxo->block->has_height);
-
-			if ($has_block && $has_utxo_block) {
-				my $utxo_block = $utxo->block;
-				my $now = $time_based ? $block->median_time_past : $block->height;
-				my $then = $time_based ? $utxo_block->median_time_past : $utxo_block->height;
-				$relative_locktime <<= 9 if $time_based;
-
-				Bitcoin::Crypto::Exception::Transaction->raise(
-					'relative locktime was not satisfied'
-				) if $now < $then + $relative_locktime;
-			}
-			else {
-				carp 'trying to verify relative locktime but block or utxo block was not set';
-			}
-		}
+		$self->_verify_relative_locktime($inputs->[$input_index], $block)
+			if $script_runner->flags->locktime_sequence;
 	}
 
 	# TODO: check if coinbase transaction within 100 blocks is spent in any input

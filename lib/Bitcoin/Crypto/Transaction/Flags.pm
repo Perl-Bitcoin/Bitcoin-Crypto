@@ -26,6 +26,13 @@ has param 'der_signatures' => (
 	writer => 1,
 );
 
+# BIP68
+has param 'locktime_sequence' => (
+	coerce => Bool,
+	default => !!1,
+	writer => 1,
+);
+
 # BIP112
 has param 'checksequenceverify' => (
 	coerce => Bool,
@@ -150,6 +157,7 @@ sub new_empty
 		p2sh => !!0,
 		checklocktimeverify => !!0,
 		der_signatures => !!0,
+		locktime_sequence => !!0,
 		checksequenceverify => !!0,
 		segwit => !!0,
 		null_dummy => !!0,
@@ -258,6 +266,12 @@ be used.
 Whether C<OP_CHECKLOCKTIMEVERIFY> opcode defined in
 L<BIP65|https://github.com/bitcoin/bips/blob/master/bip-0065.mediawiki> should
 be used.
+
+=head3 locktime_sequence
+
+Whether sequence field in transaction should be interpreted as relative
+locktime according to
+L<BIP68|https://github.com/bitcoin/bips/blob/master/bip-0068.mediawiki>.
 
 =head3 checksequenceverify
 
