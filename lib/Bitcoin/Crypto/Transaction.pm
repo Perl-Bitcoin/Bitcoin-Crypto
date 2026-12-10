@@ -7,7 +7,7 @@ use Mooish::Base -standard;
 use Types::Common -sigs;
 use Scalar::Util qw(blessed);
 use Carp qw(carp);
-use List::Util qw(any uniqstr);
+use List::Util qw(any uniqstr sum);
 use Feature::Compat::Try;
 
 use Bitcoin::Crypto qw(btc_pub btc_script btc_tapscript btc_script_tree btc_utxo);
@@ -313,12 +313,11 @@ sub fee
 {
 	my ($self, $require_value) = @_;
 
-	my $value = 0;
-
 	try {
-		foreach my $input (@{$self->inputs}) {
-			$value += $input->utxo->output->value;
-		}
+		return sum(
+			(map { $_->utxo->output->value } @{$self->inputs}),
+			(map { -1 * $_->value } @{$self->outputs}),
+		) // 0;
 	}
 	catch ($e) {
 
@@ -326,12 +325,6 @@ sub fee
 		die $e if $require_value;
 		return undef;
 	}
-
-	foreach my $output (@{$self->outputs}) {
-		$value -= $output->value;
-	}
-
-	return $value;
 }
 
 sub fee_rate
@@ -756,7 +749,7 @@ sub verify
 	# check output values
 	Bitcoin::Crypto::Exception::Transaction->raise(
 		'output value is out of range'
-	) if any { $_->value > MAX_MONEY } @$outputs;
+	) if (sum map { $_->value } @$outputs) > MAX_MONEY;
 
 	# use special procedure if coinbase
 	return $self->_verify_coinbase($script_runner)
