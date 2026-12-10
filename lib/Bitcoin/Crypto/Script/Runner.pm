@@ -250,13 +250,13 @@ sub execute
 {
 	my ($self, $script, $initial_stack) = @_;
 
+	# optimization: a lot of operations may want to check bytestrings here, but
+	# all bytestrings were already checked and accepted
+	local $Bitcoin::Crypto::Types::CHECK_BYTESTRINGS = !!0;
+
 	$self->start($script, $initial_stack);
 	if (!$self->success) {
 		my $stepper = $self->_step;
-
-		# optimization: a lot of operations may want to check bytestrings here, but
-		# all bytestrings were already checked and accepted
-		local $Bitcoin::Crypto::Types::CHECK_BYTESTRINGS = !!0;
 
 		1 while $stepper->();
 	}
