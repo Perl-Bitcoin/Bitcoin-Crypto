@@ -93,19 +93,10 @@ sub input_count
 	my $version = $self->version;
 
 	if ($version == 0) {
-		my $tx = $self->get_field('PSBT_GLOBAL_UNSIGNED_TX');
-		Bitcoin::Crypto::Exception::PSBT->raise(
-			'cannot calculate input_count: no PSBT_GLOBAL_UNSIGNED_TX field'
-		) unless $tx;
-
-		return scalar @{$tx->value->inputs};
+		return scalar @{$self->get_field('PSBT_GLOBAL_UNSIGNED_TX')->value->inputs};
 	}
 	elsif ($version == 2) {
-		my $count = $self->get_field('PSBT_GLOBAL_INPUT_COUNT');
-		Bitcoin::Crypto::Exception::PSBT->raise(
-			'cannot calculate input_count: no PSBT_GLOBAL_INPUT_COUNT field'
-		) unless $count;
-		return $count->value;
+		return $self->get_field('PSBT_GLOBAL_INPUT_COUNT')->value;
 	}
 }
 
@@ -115,19 +106,10 @@ sub output_count
 	my $version = $self->version;
 
 	if ($version == 0) {
-		my $tx = $self->get_field('PSBT_GLOBAL_UNSIGNED_TX');
-		Bitcoin::Crypto::Exception::PSBT->raise(
-			'cannot calculate output_count: no PSBT_GLOBAL_UNSIGNED_TX field'
-		) unless $tx;
-
-		return scalar @{$tx->value->outputs};
+		return scalar @{$self->get_field('PSBT_GLOBAL_UNSIGNED_TX')->value->outputs};
 	}
 	elsif ($version == 2) {
-		my $count = $self->get_field('PSBT_GLOBAL_OUTPUT_COUNT');
-		Bitcoin::Crypto::Exception::PSBT->raise(
-			'cannot calculate output_count: no PSBT_GLOBAL_OUTPUT_COUNT field'
-		) unless $count;
-		return $count->value;
+		return $self->get_field('PSBT_GLOBAL_OUTPUT_COUNT')->value;
 	}
 }
 
