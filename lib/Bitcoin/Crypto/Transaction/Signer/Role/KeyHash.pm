@@ -5,22 +5,13 @@ use warnings;
 
 use Mooish::Base -standard, -role;
 use Types::Common qw(signature_for);    # make sure we don't import 'signature'
+use Scalar::Util qw(blessed);
 
 use Bitcoin::Crypto::Types -types;
 
 requires qw(
 	add_signature
 	add_bytes
-);
-
-signature_for _add_pkh => (
-	method => !!1,
-	head => [InstanceOf ['Bitcoin::Crypto::Key::Private']],
-	named => [
-		sighash => Maybe [PositiveOrZeroInt],
-		{default => undef},
-	],
-	bless => !!0,
 );
 
 sub _add_pkh
@@ -31,8 +22,13 @@ sub _add_pkh
 }
 
 before 'add_signature' => sub {
-	my $self = shift;
-	$self->_add_pkh(@_);
+	my ($self, $privkey) = @_;
+
+	Bitcoin::Crypto::Exception::Sign->raise(
+		'public key hash type of script can only be signed with a private key'
+	) unless blessed $privkey && $privkey->isa('Bitcoin::Crypto::Key::Private');
+
+	$self->_add_pkh($privkey);
 };
 
 1;

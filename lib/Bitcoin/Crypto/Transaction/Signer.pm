@@ -447,6 +447,9 @@ signature-checking opcode in the script. If C<$bytestr> is passed, then it will
 be used as-is, but unlike L</add_bytes>, next call to C<add_signature> will
 correctly target next opcode.
 
+In public key hash type inputs, C<add_signature> can only be used in the
+C<$privkey> form.
+
 If the next signature-checking opcode is a multisig, then it will not step over
 it after the call, but wait for a mandatory L</finalize_multisignature> call.
 
