@@ -22,7 +22,7 @@ has param 'version' => (
 );
 
 has option 'prev_block_hash' => (
-	coerce => ByteStr,
+	coerce => ByteStrLen [32],
 	writer => 1,
 );
 

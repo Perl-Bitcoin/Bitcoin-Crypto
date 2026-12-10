@@ -28,7 +28,7 @@ has param 'id' => (
 );
 
 has param 'hash' => (
-	coerce => ByteStr,
+	coerce => ByteStrLen [32],
 	lazy => 1,
 );
 
