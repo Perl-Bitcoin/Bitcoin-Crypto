@@ -277,6 +277,20 @@ subtest 'testing compactsize with no data' => sub {
 	}, 'Bitcoin::Crypto::Exception';
 };
 
+subtest 'testing compactsize canonical' => sub {
+	ok lives { unpack_compactsize("\xfc") }, 'single byte positive ok';
+	ok dies { unpack_compactsize("\xfd") }, 'single byte negative ok';
+
+	ok lives { unpack_compactsize("\xfd\xfd\x00") }, 'two bytes positive ok';
+	ok dies { unpack_compactsize("\xfd\xfc\x00") }, 'two bytes negative ok';
+
+	ok lives { unpack_compactsize("\xfe\x00\x00\x01\x00") }, 'four bytes positive ok';
+	ok dies { unpack_compactsize("\xfe\xff\xff\x00\x00") }, 'four bytes negative ok';
+
+	ok lives { unpack_compactsize("\xff\x00\x00\x00\x00\x01\x00\x00\x00") }, 'eight bytes positive ok';
+	ok dies { unpack_compactsize("\xff\xff\xff\xff\xff\x00\x00\x00\x00") }, 'eight bytes negative ok';
+};
+
 subtest 'testing merkle_root' => sub {
 	my $block_100022 = [
 		[
@@ -415,11 +429,12 @@ subtest 'testing get_taproot_ext' => sub {
 subtest 'testing unpack_array' => sub {
 	is unpack_array("\x00"), [], 'zero elements ok';
 	is unpack_array("\x02\x02\xde\xad\x03\xfe\xee\xed"), ["\xde\xad", "\xfe\xee\xed"], 'two elements ok';
-	is unpack_array("\x01\xfd\x01\x00\x00"), ["\x00"], 'multi-byte handling ok';
+	is unpack_array("\x01\xfd\xfd\x00" . ("\x00" x 0xfd)), ["\x00" x 0xfd], 'multi-byte handling ok';
 
 	my $pos = 1;
-	is unpack_array("\xff\x01\xfd\x01\x00\x00\xff", \$pos), ["\x00"], 'pos handling ok';
-	is $pos, 6, 'pos modified ok';
+	is unpack_array("\xff\x02\x02\xde\xad\x03\xfe\xee\xed\xff", \$pos), ["\xde\xad", "\xfe\xee\xed"],
+		'pos handling ok';
+	is $pos, 9, 'pos modified ok';
 };
 
 subtest 'testing pack_array' => sub {

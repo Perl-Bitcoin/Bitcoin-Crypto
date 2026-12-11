@@ -305,6 +305,7 @@ sub unpack_compactsize
 	my $value = ord substr $stream, $pos++, 1;
 	if ($value > 0xfc) {
 		my $length = 1 << ($value - 0xfc);
+		my $threshold;
 
 		Bitcoin::Crypto::Exception->raise(
 			"cannot unpack CompactSize: not enough data in stream"
@@ -312,9 +313,11 @@ sub unpack_compactsize
 
 		if ($length == 2) {
 			$value = unpack "\@$pos v", $stream;
+			$threshold = 0xfc;
 		}
 		elsif ($length == 4) {
 			$value = unpack "\@$pos V", $stream;
+			$threshold = 0xffff;
 		}
 		else {
 			Bitcoin::Crypto::Exception->raise(
@@ -323,7 +326,12 @@ sub unpack_compactsize
 
 			my ($lower, $higher) = unpack "\@$pos VV", $stream;
 			$value = ($higher << 32) + $lower;
+			$threshold = 0xffffffff;
 		}
+
+		Bitcoin::Crypto::Exception->raise(
+			"cannot unpack CompactSize: value is not canonical"
+		) if $value <= $threshold;
 
 		$pos += $length;
 	}
