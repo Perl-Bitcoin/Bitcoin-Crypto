@@ -437,6 +437,11 @@ subtest 'testing unpack_array' => sub {
 	is $pos, 9, 'pos modified ok';
 };
 
+subtest 'unpack_array should die with correct error on malformed huge element counts' => sub {
+	my $ex = dies { unpack_array("\xff\xff\xff\xff\xff\xff\xff\xff\xff\xde\xad") };
+	isa_ok $ex, 'Bitcoin::Crypto::Exception';
+};
+
 subtest 'testing pack_array' => sub {
 	is pack_array(["\xde\xad", "\xbe\xef"]), "\x02\x02\xde\xad\x02\xbe\xef", 'two elements ok';
 };

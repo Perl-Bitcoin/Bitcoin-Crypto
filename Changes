@@ -33,6 +33,7 @@ Revision history for Perl extension Bitcoin::Crypto.
 	- fix unexpected input witness not being ignored with no segwit flag
 	- fix OP_CODESEPARATOR not failing script execution under const_script when unexecuted or no signature-checking OP is present
 	- fix unpack_compactsize allowing non-canonical representation of integers
+	- malformed bytestrings that look like huge arrays fed to unpack_array now raise the correct exception
 
 4.006 Thu Dec 3, 2026
 	[Public interface changes]

@@ -365,7 +365,7 @@ sub unpack_array
 
 	my $count = unpack_compactsize $serialized, \$pos;
 	my @array;
-	for (1 .. $count) {
+	while ($count--) {
 		my $size = unpack_compactsize $serialized, \$pos;
 
 		push @array, substr $serialized, $pos, $size;
