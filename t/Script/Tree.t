@@ -2,6 +2,7 @@ use Test2::V0;
 use Bitcoin::Crypto qw(btc_script_tree btc_tapscript);
 use Bitcoin::Crypto::Constants qw(:script);
 use Bitcoin::Crypto::Util qw(from_format to_format tagged_hash);
+use Bitcoin::Crypto::Script::Tree::Leaf;
 
 subtest 'should calculate tree root' => sub {
 
@@ -305,6 +306,29 @@ subtest 'should raise an exception when encountering branch with three leaves' =
 	my $ex = dies { $tree->get_merkle_root };
 	isa_ok $ex, 'Bitcoin::Crypto::Exception::ScriptTree';
 	like $ex, qr{not a binary tree}, 'error ok';
+};
+
+subtest 'should disallow invalid leaf version values' => sub {
+	ok dies {
+		Bitcoin::Crypto::Script::Tree::Leaf->new(
+			script => btc_tapscript->new,
+			leaf_version => 0x51,
+		);
+	}, 'odd version ok';
+
+	ok dies {
+		Bitcoin::Crypto::Script::Tree::Leaf->new(
+			script => btc_tapscript->new,
+			leaf_version => 0x50,
+		);
+	}, '0x50 version ok';
+
+	ok lives {
+		Bitcoin::Crypto::Script::Tree::Leaf->new(
+			script => btc_tapscript->new,
+			leaf_version => 0x52,
+		);
+	}, 'even version ok';
 };
 
 done_testing;

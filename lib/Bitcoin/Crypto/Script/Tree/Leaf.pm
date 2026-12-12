@@ -14,8 +14,9 @@ has option 'depth' => (
 	writer => 1,
 );
 
+# validation according to https://github.com/bitcoin/bips/blob/master/bip-0341.mediawiki#cite_note-7
 has option 'leaf_version' => (
-	isa => IntMaxBits [8],
+	isa => (IntMaxBits [8])->where(q{ $_ % 2 == 0 && $_ != 0x50 }),
 );
 
 has option 'script' => (
