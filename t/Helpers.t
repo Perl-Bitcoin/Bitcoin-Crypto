@@ -1,5 +1,5 @@
 use Test2::V0;
-use Bitcoin::Crypto::Helpers qw(pad_hex ensure_length make_strict_der_signature);
+use Bitcoin::Crypto::Helpers qw(pad_hex ensure_length make_strict_der_signature parse_formatdesc);
 
 subtest 'testing pad_hex' => sub {
 	my @hexes = qw(1a3efb 1a3ef 0);
@@ -31,6 +31,20 @@ subtest 'testing make_strict_der_signature' => sub {
 
 	$strict_sig = make_strict_der_signature(pack 'H*', '3006020101020100');
 	is unpack('H*', $strict_sig), '30050201010200', 'strict signature with zero s ok';
+};
+
+subtest 'should raise an exception when parsing invalid formatdescr string' => sub {
+	isa_ok dies {
+		parse_formatdesc(hex => '**');
+	}, ['Bitcoin::Crypto::Exception'], 'hex ok';
+
+	isa_ok dies {
+		parse_formatdesc(base58 => '**');
+	}, ['Bitcoin::Crypto::Exception'], 'base58 ok';
+
+	isa_ok dies {
+		parse_formatdesc(base64 => '**');
+	}, ['Bitcoin::Crypto::Exception'], 'base64 ok';
 };
 
 done_testing;

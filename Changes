@@ -37,6 +37,9 @@ Revision history for Perl extension Bitcoin::Crypto.
 	- fix unpack_compactsize allowing non-canonical representation of integers
 	- malformed bytestrings that look like huge arrays fed to unpack_array now raise the correct exception
 
+	[Breaking changes]
+	- tighten base64 inputs - now raises an exception on invalid base64 characters
+
 4.006 Thu Dec 3, 2026
 	[Public interface changes]
 	- Bitcoin::Crypto::Transaction::Input:

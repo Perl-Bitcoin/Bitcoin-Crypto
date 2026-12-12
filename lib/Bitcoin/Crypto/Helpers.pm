@@ -4,7 +4,7 @@ use v5.14;
 use warnings;
 use Exporter qw(import);
 use Carp qw(croak carp);
-use MIME::Base64;
+use Crypt::Misc qw(encode_b64 decode_b64);
 use Bitcoin::Secp256k1;
 
 use Bitcoin::Crypto::Constants qw(USE_BIGINTS :sighash);
@@ -110,9 +110,13 @@ sub parse_formatdesc
 	}
 	elsif ($type eq 'base64') {
 		$data = $reverse
-			? encode_base64($data, '')
-			: decode_base64($data)
+			? encode_b64($data)
+			: decode_b64($data)
 			;
+
+		Bitcoin::Crypto::Exception->raise(
+			'illegal characters in base64 string'
+		) unless defined $data;
 	}
 	elsif ($type ne 'bytes') {
 		croak "bad format type: $type";
