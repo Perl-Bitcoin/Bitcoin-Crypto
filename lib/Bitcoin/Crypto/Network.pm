@@ -127,6 +127,13 @@ sub set_single
 	return $self;
 }
 
+sub supports_p2sh
+{
+	my ($self) = @_;
+
+	return defined $self->p2sh_byte;
+}
+
 sub supports_segwit
 {
 	my ($self) = @_;
@@ -448,6 +455,13 @@ Returns the network instance.
 Same as L</set_default>, but makes the module go into single-network mode.
  To go back from this mode, call L</set_default> on any Network
 object.
+
+=head2 supports_p2sh
+
+	$bool = $object->supports_p2sh()
+
+Returns a boolean which can be used to determine whether a given network has
+P2SH configured.
 
 =head2 supports_segwit
 

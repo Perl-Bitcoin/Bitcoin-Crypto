@@ -418,6 +418,12 @@ sub witness_program
 sub get_legacy_address
 {
 	my ($self) = @_;
+
+	# network field is not required, lazy check for completeness
+	Bitcoin::Crypto::Exception::NetworkConfig->raise(
+		'this network does not support P2SH'
+	) unless $self->network->supports_p2sh;
+
 	return encode_base58check($self->network->p2sh_byte . $self->get_hash);
 }
 
@@ -425,10 +431,14 @@ sub get_compat_address
 {
 	my ($self) = @_;
 
-	# network field is not required, lazy check for completeness
+	# network fields are not required, lazy checks for completeness
 	Bitcoin::Crypto::Exception::NetworkConfig->raise(
 		'this network does not support segregated witness'
 	) unless $self->network->supports_segwit;
+
+	Bitcoin::Crypto::Exception::NetworkConfig->raise(
+		'this network does not support P2SH'
+	) unless $self->network->supports_p2sh;
 
 	return $self->witness_program->get_legacy_address;
 }

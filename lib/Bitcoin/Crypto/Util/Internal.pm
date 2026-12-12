@@ -151,7 +151,7 @@ sub get_address_type
 		my $byte = substr $data, 0, 1, '';
 
 		$type = 'P2PKH' if $byte eq $network->p2pkh_byte;
-		$type = 'P2SH' if $byte eq $network->p2sh_byte;
+		$type = 'P2SH' if $network->supports_p2sh && $byte eq $network->p2sh_byte;
 
 		Bitcoin::Crypto::Exception::Address->raise(
 			'invalid legacy address'

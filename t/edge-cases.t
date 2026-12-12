@@ -2,7 +2,7 @@ use Test2::V0;
 use Bitcoin::Crypto qw(:all);
 use Bitcoin::Crypto::Base58 qw(:all);
 use Bitcoin::Crypto::Bech32 qw(:all);
-use Bitcoin::Crypto::Util qw(generate_mnemonic);
+use Bitcoin::Crypto::Util qw(generate_mnemonic get_address_type);
 use Bitcoin::Crypto::Network;
 
 subtest 'testing invalid hex' => sub {
@@ -214,6 +214,29 @@ subtest 'extended key fingerprint should honor length argument' => sub {
 	my $key = btc_extprv->from_serialized([base58 => $ser]);
 	is length $key->get_fingerprint(), 4, 'default length ok';
 	is length $key->get_fingerprint(12), 12, 'custom length ok';
+};
+
+Bitcoin::Crypto::Network->register(
+	id => 'minimal',
+	name => 'Minimal configuration network',
+	p2pkh_byte => "\x00",
+	wif_byte => "\x80",
+);
+
+subtest 'should not generate legacy and compat script addresses without p2sh_byte' => sub {
+	Bitcoin::Crypto::Network->get('minimal')->set_default;
+
+	isa_ok dies { btc_script->new->get_legacy_address }, 'Bitcoin::Crypto::Exception';
+	isa_ok dies { btc_script->new->get_compat_address }, 'Bitcoin::Crypto::Exception';
+};
+
+subtest 'should not detect P2SH address without p2sh_byte' => sub {
+	Bitcoin::Crypto::Network->get('minimal')->set_default;
+
+	my $addr = '38ydPaKjZCsZmAGTy19LtyNpLScM2Afkbo';
+	ok no_warnings {
+		ok dies { get_address_type($addr) }, 'no address ok';
+	}, 'no warnings ok';
 };
 
 done_testing;

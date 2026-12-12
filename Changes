@@ -10,6 +10,8 @@ Revision history for Perl extension Bitcoin::Crypto.
 		- added illegal_upgradeable_taproot flag
 		- added illegal_op_success flag
 		- added illegal_upgradeable_pubkey flag
+	- Bitcoin::Crypto::Network:
+		- added supports_p2sh method
 
 	[Improvements and behavior changes]
 	- script trees now remove intermediate structure arrays with length below 2
