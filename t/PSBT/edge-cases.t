@@ -171,5 +171,9 @@ subtest 'should correctly handle trees with single leaf' => sub {
 	is $tree_back->get_leaves->[0]->depth, 0, 'depth ok';
 };
 
+subtest 'should not recognize empty psbt as finalized' => sub {
+	ok !btc_psbt->new->is_final;
+};
+
 done_testing;
 

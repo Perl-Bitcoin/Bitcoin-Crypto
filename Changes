@@ -37,6 +37,7 @@ Revision history for Perl extension Bitcoin::Crypto.
 	- fix OP_CODESEPARATOR not failing script execution under const_script when unexecuted or no signature-checking OP is present
 	- fix unpack_compactsize allowing non-canonical representation of integers
 	- malformed bytestrings that look like huge arrays fed to unpack_array now raise the correct exception
+	- empty PSBTs are no longer considered final by is_final method
 
 	[Breaking changes]
 	- tighten base64 inputs - now raises an exception on invalid base64 characters

@@ -368,6 +368,9 @@ sub is_final
 		$final_map{$field_info->[1]} = 1;
 	}
 
+	# PSBT with no inputs to be finalized is not considered final
+	return !!0 unless %final_map;
+
 	# PSBT is considered final if all inputs have a final field
 	return all { $final_map{$_} } 0 .. $self->input_count - 1;
 }
