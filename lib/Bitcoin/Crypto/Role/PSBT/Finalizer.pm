@@ -14,6 +14,26 @@ requires qw(
 	get_transaction
 );
 
+sub _find_multisig_signatures
+{
+	my ($self, $pubkeys, $partials, $required_sigs) = @_;
+
+	my @sigs;
+	foreach my $pubkey (@{$pubkeys}) {
+		foreach my $sig (@{$partials}) {
+			next unless $sig->key->to_serialized eq $pubkey;
+
+			push @sigs, $sig->value;
+			last;
+		}
+
+		last if @sigs == $required_sigs;
+	}
+
+	return () unless @sigs == $required_sigs;
+	return @sigs;
+}
+
 sub _should_finalize_P2PKH
 {
 	my ($self, $input, $input_index) = @_;
@@ -49,30 +69,16 @@ sub _should_finalize_P2SH
 		push @result, $self->$method($input, $input_index, $script);
 	}
 	elsif ($type eq 'P2MS') {
-
-		# are there any partial signatures?
-		my @partials = $self->get_all_fields('PSBT_IN_PARTIAL_SIG', $input_index);
-		return () unless @partials;
-
-		my $required_sigs = $script->required_sigs;
-		my $pubkeys = $script->get_raw_address;
-		my @sigs;
-
-		foreach my $pubkey (@{$pubkeys}) {
-			foreach my $sig (@partials) {
-				next unless $sig->key->to_serialized eq $pubkey;
-
-				push @sigs, $sig->value;
-				last;
-			}
-		}
-
-		return () unless @sigs == $required_sigs;
+		my @sigs = $self->_find_multisig_signatures(
+			$script->get_raw_address,
+			[$self->get_all_fields('PSBT_IN_PARTIAL_SIG', $input_index)],
+			$script->required_sigs
+		);
 
 		unshift @result, (
 			{type => 'signature', more => ['']},
 			{type => 'signature', sigs => [@sigs]},
-		);
+		) if @sigs;
 	}
 
 	return () unless @result > 1;
@@ -107,31 +113,18 @@ sub _should_finalize_P2WSH
 	my $redeem = $self->get_all_fields('PSBT_IN_WITNESS_SCRIPT', $input_index);
 	return () unless $redeem;
 
-	# are there any partial signatures?
-	my @partials = $self->get_all_fields('PSBT_IN_PARTIAL_SIG', $input_index);
-	return () unless @partials;
-
 	my $script = $redeem->value;
 	if ($script->type eq 'P2MS') {
-		my $required_sigs = $script->required_sigs;
-		my $pubkeys = $script->get_raw_address;
-		my @sigs;
-
-		foreach my $pubkey (@{$pubkeys}) {
-			foreach my $sig (@partials) {
-				next unless $sig->key->to_serialized eq $pubkey;
-
-				push @sigs, $sig->value;
-				last;
-			}
-		}
-
-		return () unless @sigs == $required_sigs;
+		my @sigs = $self->_find_multisig_signatures(
+			$script->get_raw_address,
+			[$self->get_all_fields('PSBT_IN_PARTIAL_SIG', $input_index)],
+			$script->required_sigs
+		);
 
 		return (
 			{type => 'witness', more => ['']},
 			{type => 'witness', sigs => [@sigs], more => [$script->to_serialized]},
-		);
+		) if @sigs;
 	}
 
 	return ();

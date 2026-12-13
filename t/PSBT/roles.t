@@ -79,7 +79,7 @@ subtest 'should sign and set final signatures when finalizing P2PKH input' => su
 subtest 'should sign and set final signatures when finalizing P2SH(P2MS) input' => sub {
 	my $script = btc_script->from_standard(
 		P2MS => [
-			2,
+			1,
 			$priv->get_public_key->to_serialized,
 			$priv2->get_public_key->to_serialized,
 		]
@@ -113,6 +113,8 @@ subtest 'should sign and set final signatures when finalizing P2SH(P2MS) input' 
 		},
 	);
 
+	# NOTE: this is 1-of-2, but signed by both parties - should arbitrarily
+	# choose one
 	is $psbt->sign($priv2), 1, 'an input was signed with second priv';
 	is $psbt->sign($priv), 1, 'an input was signed with first priv';
 	check_modifiable($psbt);
