@@ -39,6 +39,7 @@ Revision history for Perl extension Bitcoin::Crypto.
 	- malformed bytestrings that look like huge arrays fed to unpack_array now raise the correct exception
 	- empty PSBTs are no longer considered final by is_final method
 	- fix signing PSBTv2 with no modifiable field making the PSBT modifiable
+	- fix finalization of taproot script spends succeeding without enough required signatures
 
 	[Breaking changes]
 	- tighten base64 inputs - now raises an exception on invalid base64 characters

@@ -331,6 +331,7 @@ subtest 'should sign and set final signatures when finalizing P2TR script input'
 	);
 
 	is $psbt->sign($priv2), 1, 'input signed ok';
+	ok dies { $psbt->finalize }, 'finalization dies with one signature ok';
 	is $psbt->sign($priv->get_taproot_output_key), 1, 'input signed ok';
 	check_modifiable($psbt);
 	$psbt->finalize;

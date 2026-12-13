@@ -187,6 +187,8 @@ sub _should_finalize_P2TR_scriptpath
 			}
 		}
 
+		next if $required_sigs > 0;
+
 		return (
 			{
 				type => 'witness',
