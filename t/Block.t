@@ -1,6 +1,7 @@
 use Test2::V0;
 use Bitcoin::Crypto qw(btc_block btc_transaction);
 use Bitcoin::Crypto::Util qw(from_format to_format);
+use Bitcoin::Crypto::Constants qw(:transaction);
 
 subtest 'Block Construction' => sub {
 	my $custom_prev_hash = "\x00" x 32;
@@ -206,6 +207,44 @@ subtest 'should dump an empty block without errors' => sub {
 	my $block = btc_block->new;
 
 	ok lives { $block->dump }, 'dumping ok';
+};
+
+subtest 'should calculate height from coinbase' => sub {
+	my $block = btc_block->new(version => 2);
+	my $tx = btc_transaction->new;
+	$tx->add_input(utxo => NULL_UTXO);
+	$block->add_transaction($tx);
+
+	my $run_test = sub {
+		my $value = shift;
+
+		my $vanity_data = "\x02\x01\x02";
+		if ($value > 0 && $value <= 16) {
+			my $num = chr Bitcoin::Crypto::Script::Opcode->get_opcode_by_name("OP_$value")->code;
+			$tx->inputs->[0]->set_signature_script($num . $vanity_data);
+		}
+		elsif ($value > 0) {
+			my $num = Bitcoin::Crypto::Script::Runner->from_int($value);
+			$tx->inputs->[0]->set_signature_script(pack('C', length $num) . $num . $vanity_data);
+		}
+		else {
+			# NOTE: BIP34 does not apply to genesis blocks
+			$tx->inputs->[0]->set_signature_script($vanity_data);
+		}
+
+		$block->clear_height;
+		is $block->height, $value, 'height $value ok';
+	};
+
+	$run_test->(1);
+	$run_test->(16);
+	$run_test->(17);
+	$run_test->(255);
+	$run_test->(32767);
+	$run_test->(32768);
+	$run_test->(9000000);
+	$run_test->(999999999);
+
 };
 
 done_testing();

@@ -41,6 +41,7 @@ Revision history for Perl extension Bitcoin::Crypto.
 	- fix signing PSBTv2 with no modifiable field making the PSBT modifiable
 	- fix finalization of taproot script spends succeeding without enough required signatures
 	- fix PSBT finalizer failing to finalize P2MS with more partial signatures than required
+	- fix handling of height calculation from coinbase transaction in blocks
 
 	[Breaking changes]
 	- tighten base64 inputs - now raises an exception on invalid base64 characters

@@ -96,16 +96,29 @@ sub _build_height
 		'first transaction is not coinbase'
 	) unless $tx->is_coinbase;
 
-	# TODO: check if height is minimally encoded?
+	state $op_1 = Bitcoin::Crypto::Script::Opcode->get_opcode_by_name("OP_1")->code;
+	state $op_16 = Bitcoin::Crypto::Script::Opcode->get_opcode_by_name("OP_16")->code;
+
+	# NOTE: BIP34 should not apply to coinbase, but we have prev block hash optional
 	my $full_script = $tx->inputs->[0]->signature_script->to_serialized;
 	my $size = unpack 'C', substr $full_script, 0, 1;
-	Bitcoin::Crypto::Exception::Block->raise(
-		'invalid height in coinbase transaction'
-	) unless $size && ($size == 3 || $size == 5) && length $full_script > $size;
+	if ($size >= $op_1 && $size <= $op_16) {
+		return $size - $op_1 + 1;
+	}
+	else {
+		return undef unless length $full_script > $size;
+	}
 
 	try {
+		my $bytes = substr $full_script, 1, $size;
 		my $result = Bitcoin::Crypto::Script::Runner
-			->to_int(substr $full_script, 1, $size);
+			->to_int($bytes);
+
+		die 'not minimal encoding of height'
+			unless $bytes eq Bitcoin::Crypto::Script::Runner->from_int($result);
+
+		die 'negative height'
+			unless $result > 0;
 
 		# numify if bigint
 		return "$result";
