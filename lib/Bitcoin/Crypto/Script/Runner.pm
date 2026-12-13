@@ -109,13 +109,10 @@ sub to_int
 	return 0 if !length $bytes;
 	my $orig_bytes = $bytes;
 
-	my $negative = !!0;
-	my $last = substr $bytes, -1, 1;
-	my $ord = ord $last;
-	if ($ord >= 0x80) {
-		$negative = !!1;
-		substr $bytes, -1, 1, chr($ord - 0x80);
-	}
+	my $last = ord substr $bytes, -1, 1;
+	my $negative = $last >= 0x80;
+	substr $bytes, -1, 1, chr($last - 0x80)
+		if $negative;
 
 	my $value;
 	if (USE_BIGINTS) {
@@ -123,8 +120,7 @@ sub to_int
 		$value->bneg if $negative;
 	}
 	else {
-		my $bytes = ensure_length scalar(reverse $bytes), 8;
-		my ($higher, $lower) = unpack 'NN', $bytes;
+		my ($higher, $lower) = unpack 'NN', ensure_length scalar(reverse $bytes), 8;
 		$value = ($higher << 32) + $lower;
 		$value = -$value if $negative;
 	}
@@ -158,24 +154,16 @@ sub from_int
 		$negative = $value < 0;
 		$value = abs $value if $negative;
 
-		$bytes = pack 'V', $value & 0xffffffff;
-		$bytes .= pack 'V', $value >> 32;
-
+		$bytes = pack 'VV', $value & 0xffffffff, $value >> 32;
 		$bytes =~ s/\x00+$//;
 	}
 
-	my $last = substr $bytes, -1, 1;
-	my $ord = ord $last;
-	if ($ord >= 0x80) {
-		if ($negative) {
-			$bytes .= "\x80";
-		}
-		else {
-			$bytes .= "\x00";
-		}
+	my $last = ord substr $bytes, -1, 1;
+	if ($last >= 0x80) {
+		$bytes .= $negative ? "\x80" : "\x00";
 	}
 	elsif ($negative) {
-		substr $bytes, -1, 1, chr($ord + 0x80);
+		substr $bytes, -1, 1, chr($last + 0x80);
 	}
 
 	return $bytes;
