@@ -723,6 +723,10 @@ Removes all fields that match the given criteria from the PSBT. The fields
 removed are the ones L</get_all_fields> would return when called with the same
 arguments.
 
+Note that C<$map_index> is required for input / output map fields. Not
+specifying it will remove nothing. This method cannot remove fields from more
+than one map at once.
+
 =head3 add_field
 
 	$object = $object->add_field(%field_data)
