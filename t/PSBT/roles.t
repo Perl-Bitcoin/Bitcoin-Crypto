@@ -36,6 +36,13 @@ my @fields = (
 		index => 0,
 		value => [address => $priv->get_public_key->get_taproot_address],
 	},
+	{
+		type => 'PSBT_GLOBAL_TX_MODIFIABLE',
+		value => {
+			inputs_modifiable => !!1,
+			outputs_modifiable => !!1,
+		}
+	},
 );
 
 subtest 'should sign and set final signatures when finalizing P2PKH input' => sub {
@@ -577,6 +584,7 @@ subtest 'should combine two PSBTs' => sub {
 			['PSBT_GLOBAL_VERSION', undef],
 			['PSBT_GLOBAL_TX_VERSION', undef],
 			['PSBT_GLOBAL_OUTPUT_COUNT', undef],
+			['PSBT_GLOBAL_TX_MODIFIABLE', undef],
 			['PSBT_IN_PREVIOUS_TXID', 0],
 			['PSBT_IN_OUTPUT_INDEX', 0],
 			['PSBT_IN_WITNESS_UTXO', 0],
@@ -597,7 +605,7 @@ subtest 'should combine two PSBTs' => sub {
 subtest 'should resolve conflicts in PSBT_GLOBAL_TX_MODIFIABLE' => sub {
 	my $psbt1 = build_psbt(
 		[[$fake_txid, 0]],
-		@fields,
+		@fields[0 .. $#fields - 1],
 		{
 			type => 'PSBT_GLOBAL_TX_MODIFIABLE',
 			value => {
@@ -610,7 +618,7 @@ subtest 'should resolve conflicts in PSBT_GLOBAL_TX_MODIFIABLE' => sub {
 
 	my $psbt2 = build_psbt(
 		[[$fake_txid, 0]],
-		@fields,
+		@fields[0 .. $#fields - 1],
 		{
 			type => 'PSBT_GLOBAL_TX_MODIFIABLE',
 			value => {
@@ -630,6 +638,33 @@ subtest 'should resolve conflicts in PSBT_GLOBAL_TX_MODIFIABLE' => sub {
 		has_sighash_single => !!1,
 		},
 		'modifiable value ok';
+};
+
+subtest 'should not make the PSBT modifiable with lacking modifiable flag on sign' => sub {
+	my $psbt = build_psbt(
+		[[$fake_txid, 0]],
+		@fields[0 .. $#fields - 1],
+		{
+			type => 'PSBT_IN_WITNESS_UTXO',
+			index => 0,
+			value => Bitcoin::Crypto::Transaction::Output->new(
+				value => 10_000,
+				locking_script => [address => $priv->get_public_key->get_segwit_address],
+			),
+		},
+		{
+			type => 'PSBT_IN_SIGHASH_TYPE',
+			index => 0,
+			value => SIGHASH_NONE | SIGHASH_ANYONECANPAY,
+		},
+	);
+
+	is $psbt->sign($priv), 1, 'an input was signed';
+
+	# even though the sighash is NONE | ANYONECANPAY, we check for SIGHASH_ALL,
+	# because the PSBT has no modifiable flags, so it should be treated as not
+	# modifiable and no sighash_single
+	check_modifiable($psbt, SIGHASH_ALL);
 };
 
 subtest 'should allow combining PSBTs via static method call' => sub {

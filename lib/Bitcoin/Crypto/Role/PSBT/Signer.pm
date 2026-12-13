@@ -33,10 +33,7 @@ sub _update_modifiable_flags
 	$modifiable //= $self
 		->add_field(
 			type => 'PSBT_GLOBAL_TX_MODIFIABLE',
-			value => {
-				inputs_modifiable => !!1,
-				outputs_modifiable => !!1,
-			},
+			value => {},
 		)
 		->get_field('PSBT_GLOBAL_TX_MODIFIABLE');
 
