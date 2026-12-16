@@ -62,7 +62,7 @@ sub _should_finalize_P2SH
 	my $script = $redeem->value;
 	my @result = ({type => 'signature', more => [$script->to_serialized]});
 
-	my $type = $script->type;
+	my $type = $script->type // '';
 	if ($type eq 'P2WPKH' || $type eq 'P2WSH') {
 		my $method = "_should_finalize_$type";
 
@@ -114,7 +114,7 @@ sub _should_finalize_P2WSH
 	return () unless $redeem;
 
 	my $script = $redeem->value;
-	if ($script->type eq 'P2MS') {
+	if (($script->type // '') eq 'P2MS') {
 		my @sigs = $self->_find_multisig_signatures(
 			$script->get_raw_address,
 			[$self->get_all_fields('PSBT_IN_PARTIAL_SIG', $input_index)],
@@ -156,7 +156,7 @@ sub _should_finalize_P2TR_scriptpath
 	foreach my $leaf (@leaves) {
 		my $leaf_obj = $leaf->value;
 		my $script = $leaf_obj->script;
-		next if $script->type ne 'TAPSCRIPT_MULTISIG';
+		next if ($script->type // '') ne 'TAPSCRIPT_MULTISIG';
 
 		my $pubkeys = $script->get_raw_address;
 		my $required_sigs = $script->required_sigs;
