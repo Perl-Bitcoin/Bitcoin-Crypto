@@ -12,7 +12,7 @@ use Bitcoin::Crypto::Transaction::Output;
 use Bitcoin::Crypto::Script::Tree::Leaf;
 use Bitcoin::Crypto::Transaction::ControlBlock;
 use Bitcoin::Crypto::DerivationPath;
-use Bitcoin::Crypto::Constants qw(:transaction);
+use Bitcoin::Crypto::Constants qw(:transaction :script);
 use Bitcoin::Crypto::Exception;
 use Bitcoin::Crypto::Util::Internal qw(pack_compactsize unpack_compactsize pack_array unpack_array lift_x);
 use Bitcoin::Crypto::Helpers qw(encode_64bit decode_64bit die_no_trace);
@@ -783,8 +783,7 @@ my %types = (
 
 				my $serialized = $leaf->script->to_serialized;
 
-				push @list, pack('C', $leaf->depth)
-					. pack('C', $leaf->leaf_version)
+				push @list, pack('CC', $leaf->depth, $leaf->leaf_version)
 					. pack_compactsize(length $serialized)
 					. $serialized;
 			}
@@ -798,22 +797,23 @@ my %types = (
 
 			my $tree = [];
 			my @stack = ($tree);
+			my @expected_depths;
 
 			while ($pos < length $value) {
-				my $depth = unpack 'C', substr $value, $pos, 1;
-				$pos += 1;
-
-				my $leaf_version = unpack 'C', substr $value, $pos, 1;
-				$pos += 1;
+				my ($depth, $leaf_version) = unpack "\@$pos CC", $value;
+				$pos += 2;
 
 				my $script_len = unpack_compactsize($value, \$pos);
 				my $script_raw = substr $value, $pos, $script_len;
 				$pos += $script_len;
 
-				# NOTE: we assume here that future leaf versions will also use tapscript
+				my $script_class =
+					$leaf_version == TAPSCRIPT_LEAF_VERSION ? btc_tapscript :
+					btc_script;
+
 				my $leaf = {
 					leaf_version => $leaf_version,
-					script => btc_tapscript->from_serialized($script_raw),
+					script => $script_class->from_serialized($script_raw),
 				};
 
 				while ($#stack > $depth || (@stack && @{$stack[-1]} == 2)) {
@@ -827,19 +827,19 @@ my %types = (
 				}
 
 				push @{$stack[-1]}, $leaf;
-			}
-
-			# make sure we handle depth 0 without an extra level
-			if (@{$tree} == 1 && ref $tree->[0] eq 'ARRAY') {
-				$tree = $tree->[0];
+				push @expected_depths, $depth;
 			}
 
 			$tree = btc_script_tree->new(tree => $tree);
 
-			# validate tree by getting merkle root (will traverse)
+			# validate the tree by checking depths of each leaf
 			Bitcoin::Crypto::Exception::PSBT->trap_into(
 				sub {
-					$tree->get_merkle_root;
+					foreach my $leaf (@{$tree->get_leaves}) {
+						my $depth = shift @expected_depths;
+						die 'bad depth in leaf ' . $leaf->id
+							unless $leaf->depth == $depth;
+					}
 				},
 				'invalid tree'
 			);

@@ -92,6 +92,45 @@ subtest 'should correctly handle deep TAP_TREE fields' => sub {
 	is $tree2->get_merkle_root, $tree->get_merkle_root, 'trees ok';
 };
 
+subtest 'should disallow badly formatted TAP_TREEs' => sub {
+	my $tree_raw;
+	$tree_raw =
+		pack('CCCa*', 0, 2, 1, "\x51")
+		. pack('CCCa*', 0, 2, 1, "\x51")
+		;
+
+	like dies {
+		Bitcoin::Crypto::PSBT::Field->new(
+			type => 'PSBT_OUT_TAP_TREE',
+			raw_value => $tree_raw,
+		)->validate;
+	}, qr{bad depth}, 'duplicated depth 0 (no branch at root) ok';
+
+	$tree_raw =
+		pack('CCCa*', 1, 2, 1, "\x51")
+		. pack('CCCa*', 1, 2, 1, "\x51")
+		. pack('CCCa*', 1, 2, 1, "\x51")
+		;
+
+	like dies {
+		Bitcoin::Crypto::PSBT::Field->new(
+			type => 'PSBT_OUT_TAP_TREE',
+			raw_value => $tree_raw,
+		)->validate;
+	}, qr{bad depth}, 'triple depth 1 (not a binary tree) ok';
+
+	$tree_raw =
+		pack('CCCa*', 2, 2, 1, "\x51")
+		;
+
+	like dies {
+		Bitcoin::Crypto::PSBT::Field->new(
+			type => 'PSBT_OUT_TAP_TREE',
+			raw_value => $tree_raw,
+		)->validate;
+	}, qr{bad depth}, 'single depth 2 (branch skip) ok';
+};
+
 subtest 'should return field list in a correct order' => sub {
 	my $psbt = btc_psbt->new;
 

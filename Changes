@@ -19,7 +19,8 @@ Revision history for Perl extension Bitcoin::Crypto.
 	- get_taproot_address now disallows the tree argument on keys which were tweaked already (marked taproot_output)
 	- improve error detection when deserializing data for transactions and blocks
 	- Runner's success method no longer checks clean_stack rule - use new check_state method
-	- Improved validation of leaf versions in script trees
+	- improved validation of leaf versions in script trees
+	- improved validation of PSBT_OUT_TAP_TREE values
 
 	[Fixes]
 	- fix script tree leaves possibly accumulating paths from multiple trees
