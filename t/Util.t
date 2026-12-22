@@ -218,6 +218,7 @@ subtest 'testing from_format' => sub {
 	is from_format [hex => '00ff55'], "\x00\xff\x55", 'should handle hex';
 	is from_format [base58 => '13C9fhDMSM'], "\x00\xff\x55", 'should handle base58';
 	is from_format [base64 => 'AP9V'], "\x00\xff\x55", 'should handle base64';
+	is from_format [base64 => " AP\n9V"], "\x00\xff\x55", 'should handle base64 with whitespace';
 };
 
 subtest 'testing compactsize one byte' => sub {

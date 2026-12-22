@@ -47,7 +47,7 @@ Revision history for Perl extension Bitcoin::Crypto.
 	- fix incorrect handling of missing PSBT_GLOBAL_TX_MODIFIABLE during combining
 
 	[Breaking changes]
-	- tighten base64 inputs - now raises an exception on invalid base64 characters
+	- tighten base64 inputs - now raises an exception on invalid base64 characters (whitespace still allowed)
 
 4.006 Thu Dec 3, 2026
 	[Public interface changes]
