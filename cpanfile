@@ -2,6 +2,7 @@ on 'test' => sub {
 	requires 'Test2::V0' => '0.000139';
 };
 
+requires 'perl' => '5.014000';
 requires 'Math::BigInt' => '1.999831';
 requires 'Moo' => '2.003004';
 requires 'Mooish::Base' => '1.005';
