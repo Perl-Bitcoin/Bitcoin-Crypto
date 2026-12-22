@@ -1,6 +1,8 @@
 Revision history for Perl extension Bitcoin::Crypto.
 
 {{$NEXT}}
+
+4.007 Tue Dec 22, 2026
 	[Public interface changes]
 	- Bitcoin::Crypto::Script::Runner:
 		- added clear_stack method
