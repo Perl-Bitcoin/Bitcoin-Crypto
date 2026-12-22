@@ -633,7 +633,7 @@ subtest 'should resolve conflicts in PSBT_GLOBAL_TX_MODIFIABLE' => sub {
 	);
 
 	my $combined = $psbt1->combine($psbt2);
-	my $modifiable = $combined->get_field('PSBT_GLOBAL_TX_MODIFIABLE', 0)->value;
+	my $modifiable = $combined->get_field('PSBT_GLOBAL_TX_MODIFIABLE')->value;
 	is $modifiable, {
 		raw_value => 4,
 		inputs_modifiable => !!0,
@@ -641,6 +641,64 @@ subtest 'should resolve conflicts in PSBT_GLOBAL_TX_MODIFIABLE' => sub {
 		has_sighash_single => !!1,
 		},
 		'modifiable value ok';
+};
+
+subtest 'should correctly handle non-existing PSBT_GLOBAL_TX_MODIFIABLE' => sub {
+	my $psbt1 = build_psbt(
+		[[$fake_txid, 0]],
+		@fields[0 .. $#fields - 1],
+	);
+
+	my $psbt2 = build_psbt(
+		[[$fake_txid, 0]],
+		@fields[0 .. $#fields - 1],
+		{
+			type => 'PSBT_GLOBAL_TX_MODIFIABLE',
+			value => {
+				inputs_modifiable => !!1,
+				outputs_modifiable => !!1,
+				has_sighash_single => !!1,
+			},
+		},
+	);
+
+	my $combined = $psbt1->combine($psbt2);
+	my $modifiable = $combined->get_field('PSBT_GLOBAL_TX_MODIFIABLE')->value;
+	is $modifiable, {
+		raw_value => 4,
+		inputs_modifiable => !!0,
+		outputs_modifiable => !!0,
+		has_sighash_single => !!1,
+		},
+		'modifiable value ok';
+};
+
+subtest 'should make a pick when encountering a conflict' => sub {
+	my $psbt1 = build_psbt(
+		[[$fake_txid, 0]],
+		@fields[0 .. $#fields - 1],
+		{
+			type => 'PSBT_IN_PARTIAL_SIG',
+			index => 0,
+			key => $priv->get_public_key,
+			value => $priv->sign_message('aoeu'),
+		},
+	);
+
+	my $psbt2 = build_psbt(
+		[[$fake_txid, 0]],
+		@fields[0 .. $#fields - 1],
+		{
+			type => 'PSBT_IN_PARTIAL_SIG',
+			index => 0,
+			key => $priv->get_public_key,
+			value => $priv->sign_message('asdf'),
+		},
+	);
+
+	my $combined = $psbt1->combine($psbt2);
+	my $partial_sig = $combined->get_field('PSBT_IN_PARTIAL_SIG', 0)->value;
+	is $partial_sig, $priv->sign_message('aoeu'), 'picked first value ok';
 };
 
 subtest 'should not make the PSBT modifiable with lacking modifiable flag on sign' => sub {

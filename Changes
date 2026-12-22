@@ -21,6 +21,7 @@ Revision history for Perl extension Bitcoin::Crypto.
 	- Runner's success method no longer checks clean_stack rule - use new check_state method
 	- improved validation of leaf versions in script trees
 	- improved validation of PSBT_OUT_TAP_TREE values
+	- combining PSBTs with conflicting values now picks the value arbitrarily
 
 	[Fixes]
 	- fix script tree leaves possibly accumulating paths from multiple trees
@@ -43,6 +44,7 @@ Revision history for Perl extension Bitcoin::Crypto.
 	- fix finalization of taproot script spends succeeding without enough required signatures
 	- fix PSBT finalizer failing to finalize P2MS with more partial signatures than required
 	- fix handling of height calculation from coinbase transaction in blocks
+	- fix incorrect handling of missing PSBT_GLOBAL_TX_MODIFIABLE during combining
 
 	[Breaking changes]
 	- tighten base64 inputs - now raises an exception on invalid base64 characters

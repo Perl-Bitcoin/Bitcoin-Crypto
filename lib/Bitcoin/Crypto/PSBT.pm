@@ -858,14 +858,8 @@ contain all fields of the combined PSBTs, except the ones which were
 duplicated. Can be called in object or class context and requires at least two
 PSBTs.
 
-In case of a conflict in field contents an exception will be raised, except
-the following field types, which will resolve the conflict:
-
-=over
-
-=item * C<PSBT_GLOBAL_TX_MODIFIABLE>
-
-=back
+In case of a conflict in field contents one of the values will be picked
+arbitrarily.
 
 =head3 dump
 

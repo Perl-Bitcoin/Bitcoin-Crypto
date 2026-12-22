@@ -8,18 +8,44 @@ use Types::Common -sigs;
 
 use Bitcoin::Crypto::Util qw(to_format);
 
-sub _resolve_conflict_PSBT_GLOBAL_TX_MODIFIABLE
+sub _combine_cleanup_modifiable
 {
-	my ($self, $field, $other_field) = @_;
+	my ($self, $result, @list) = @_;
 
-	my $v1 = $field->value;
-	my $v2 = $other_field->value;
+	my %initial = (
+		inputs_modifiable => !!0,
+		outputs_modifiable => !!0,
+		has_sighash_single => !!0,
+	);
 
-	$v1->{inputs_modifiable} &&= $v2->{inputs_modifiable};
-	$v1->{outputs_modifiable} &&= $v2->{outputs_modifiable};
-	$v1->{has_sighash_single} ||= $v2->{has_sighash_single};
+	my %current = %initial;
+	foreach my $psbt (@list) {
+		my $modifiable = $psbt->get_all_fields('PSBT_GLOBAL_TX_MODIFIABLE');
+		my $value = $modifiable ? $modifiable->value : \%initial;
 
-	$field->set_value($v1);
+		$current{inputs_modifiable} &&= $value->{inputs_modifiable};
+		$current{outputs_modifiable} &&= $value->{outputs_modifiable};
+		$current{has_sighash_single} ||= $value->{has_sighash_single};
+	}
+
+	my $field = $result->get_all_fields('PSBT_GLOBAL_TX_MODIFIABLE');
+	if ($field) {
+		$field->set_value(\%current);
+	}
+	else {
+		$result->add_field(
+			type => 'PSBT_GLOBAL_TX_MODIFIABLE',
+			value => \%current,
+		);
+	}
+}
+
+sub _combine_cleanup
+{
+	my ($self, $result, @list) = @_;
+
+	$self->_combine_cleanup_modifiable($result, @list)
+		if $result->version == 2;
 }
 
 sub _resolve_conflict
@@ -29,13 +55,9 @@ sub _resolve_conflict
 	my $type = $field->type->name;
 	my $method = $self->can("_resolve_conflict_$type");
 
-	# only resolve conflicts of certain fields, reject other conflicts with an exception
-	Bitcoin::Crypto::Exception::PSBT->raise(
-		'combining PSBTs failed - conflicting values for field ' . $field->type->name
-			. ($field->type->has_key_data ? ' and key ' . to_format [hex => $field->raw_key] : '')
-	) unless $method;
-
-	$self->$method($field, $other_field);
+	# only resolve conflicts of certain fields, otherwise leave the value from first field
+	$self->$method($field, $other_field)
+		if $method;
 }
 
 # compares field lists for one field type and possibly one index
@@ -104,6 +126,7 @@ sub combine
 		}
 	}
 
+	$self->_combine_cleanup($new_psbt, @list);
 	return $new_psbt->check;
 }
 
